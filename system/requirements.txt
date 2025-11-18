@@ -1,0 +1,15 @@
+flask
+flask-sock
+opencv-python
+Werkzeug
+pyserial==3.5
+pynmea2==1.19.0
+geopy==2.4.1
+Flask-Mail
+python-dotenv
+pyotp
+qrcode
+# XLSX export support
+openpyxl
+# Only install on Raspberry Pi
+# RPi.GPIO

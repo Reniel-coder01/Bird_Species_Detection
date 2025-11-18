@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Verify Email</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .verification-container {
+            max-width: 400px;
+            margin: 50px auto;
+            padding: 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            color: white;
+            font-family: Arial, sans-serif;
+        }
+
+        .verification-container h2 {
+            margin: 0 0 10px 0;
+            font-size: 24px;
+        }
+
+        .verification-container p {
+            margin: 0 0 20px 0;
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .email-display {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 10px;
+            border-radius: 5px;
+            margin: 15px 0;
+            font-weight: bold;
+            word-break: break-all;
+        }
+
+        .otp-input {
+            width: 100%;
+            padding: 12px;
+            margin: 15px 0;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 5px;
+            font-size: 18px;
+            text-align: center;
+            letter-spacing: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            box-sizing: border-box;
+        }
+
+        .otp-input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+            letter-spacing: 2px;
+        }
+
+        .otp-input:focus {
+            outline: none;
+            border-color: white;
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-verify {
+            width: 100%;
+            padding: 12px;
+            background: #fff;
+            color: #667eea;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 10px 0;
+            transition: all 0.3s ease;
+        }
+
+        .btn-verify:hover {
+            background: #f0f0f0;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-resend {
+            width: 100%;
+            padding: 10px;
+            background: transparent;
+            color: white;
+            border: 2px solid white;
+            border-radius: 5px;
+            font-size: 14px;
+            cursor: pointer;
+            margin: 10px 0;
+            transition: all 0.3s ease;
+        }
+
+        .btn-resend:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-resend:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .timer {
+            font-size: 12px;
+            margin: 10px 0;
+            opacity: 0.8;
+        }
+
+        .flash {
+            padding: 12px;
+            margin: 15px 0;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .flash.danger {
+            background: rgba(220, 53, 69, 0.3);
+            color: #ffcccc;
+            border: 1px solid rgba(220, 53, 69, 0.5);
+        }
+
+        .flash.success {
+            background: rgba(40, 167, 69, 0.3);
+            color: #ccffcc;
+            border: 1px solid rgba(40, 167, 69, 0.5);
+        }
+
+        .back-link {
+            margin-top: 20px;
+        }
+
+        .back-link a {
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            font-size: 13px;
+            transition: color 0.3s ease;
+        }
+
+        .back-link a:hover {
+            color: white;
+        }
+
+        @media (max-width: 600px) {
+            .verification-container {
+                margin: 30px 15px;
+                padding: 20px;
+            }
+
+            .verification-container h2 {
+                font-size: 20px;
+            }
+
+            .otp-input {
+                font-size: 16px;
+                letter-spacing: 4px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="verification-container">
+        <h2>Verify Your Email</h2>
+        <p>We've sent a verification code to:</p>
+        <div class="email-display">{{ email }}</div>
+        <p>Enter the 6-digit code below to complete your account setup</p>
+
+        <form method="POST">
+            <input type="text" name="otp" class="otp-input" placeholder="000000" maxlength="6" pattern="[0-9]{6}" required autofocus>
+            <button type="submit" class="btn-verify">VERIFY & CREATE ACCOUNT</button>
+        </form>
+
+        <button class="btn-resend" onclick="resendOTP()" id="resendBtn">Resend Code</button>
+        <div class="timer" id="timer"></div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="flash {{ category }}">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <div class="back-link">
+            <a href="{{ url_for('signup') }}">← Back to Sign Up</a>
+        </div>
+    </div>
+
+    <script>
+        let resendTimeout = 0;
+        const RESEND_DELAY = 30; // 30 seconds
+
+        function resendOTP() {
+            const btn = document.getElementById('resendBtn');
+            btn.disabled = true;
+            
+            fetch('/resend-otp', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('New verification code sent to your email!');
+                    startResendTimer();
+                } else {
+                    alert('Error: ' + data.message);
+                    btn.disabled = false;
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Failed to resend code');
+                btn.disabled = false;
+            });
+        }
+
+        function startResendTimer() {
+            resendTimeout = RESEND_DELAY;
+            updateTimer();
+        }
+
+        function updateTimer() {
+            const timerEl = document.getElementById('timer');
+            const btn = document.getElementById('resendBtn');
+            
+            if (resendTimeout > 0) {
+                timerEl.textContent = `Resend in ${resendTimeout}s`;
+                resendTimeout--;
+                setTimeout(updateTimer, 1000);
+            } else {
+                timerEl.textContent = '';
+                btn.disabled = false;
+            }
+        }
+
+        // Auto-focus and uppercase OTP input
+        document.querySelector('.otp-input').addEventListener('input', function(e) {
+            this.value = this.value.toUpperCase().replace(/[^0-9]/g, '');
+        });
+
+        // Start timer on page load if needed
+        window.addEventListener('load', function() {
+            const otp = document.querySelector('.otp-input');
+            otp.focus();
+        });
+    </script>
+</body>
+</html>

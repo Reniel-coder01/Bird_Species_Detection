@@ -1,0 +1,172 @@
+<div class="reports-page">
+    <h2>Detection Reports</h2>
+    <div class="report-controls">
+        <div class="filter-section">
+                    <select id="dateFilter">
+                        <option value="today">Today</option>
+                        <option value="week">This Week</option>
+                        <option value="month">This Month</option>
+                        <option value="custom">Custom Range</option>
+                    </select>
+                    <button id="generateReportBtn">Generate Report</button>
+                    <button id="downloadXlsxBtn" style="background:#106eea;margin-left:8px;padding:8px 12px;color:#fff;border:none;border-radius:4px;">Download Excel</button>
+                    <div id="reportTotals" style="margin-left:16px; font-weight:600; color:#333; display:flex; align-items:center;">
+                        Total Detections:&nbsp;<span id="reportTotalDetections">0</span>
+                    </div>
+                    <input type="date" id="customStart" style="display:none;margin-left:8px" />
+                    <input type="date" id="customEnd" style="display:none;margin-left:4px" />
+        </div>
+    </div>
+    <div class="report-content">
+        <table class="report-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Bird Species</th>
+                    <th>Scientific Name</th>
+                    <th>Count</th>
+                    <th>Time</th>
+                </tr>
+            </thead>
+            <tbody id="reportData">
+                <tr>
+                    <td colspan="5" class="no-data">No reports available</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<style>
+.reports-page {
+    padding: 20px;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.report-controls {
+    margin: 20px 0;
+}
+
+.filter-section {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.filter-section select {
+    padding: 8px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+
+.filter-section button {
+    padding: 8px 16px;
+    background-color: #27ae60;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.filter-section button:hover {
+    background-color: #219150;
+}
+
+.report-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+
+.report-table th,
+.report-table td {
+    padding: 12px;
+    text-align: left;
+    border-bottom: 1px solid #ddd;
+}
+
+.report-table th {
+    background-color: #f8f9fa;
+    font-weight: bold;
+}
+
+.no-data {
+    text-align: center;
+    color: #666;
+    padding: 20px;
+}
+</style>
+
+<script src="/static/js/report.js"></script>
+<script>
+// Toggle custom date inputs — run setup immediately so it works when this
+// partial is injected dynamically via the AJAX loader.
+(function setupReportControls(){
+    const dateFilter = document.getElementById('dateFilter');
+    const customStart = document.getElementById('customStart');
+    const customEnd = document.getElementById('customEnd');
+    const genBtn = document.getElementById('generateReportBtn');
+    // CSV export removed; only Excel export is available
+    if (!dateFilter || !genBtn) {
+        console.warn('Report controls not found during setup');
+        return;
+    }
+
+    function updateCustomInputs() {
+        if (dateFilter.value === 'custom') {
+            customStart.style.display = 'inline-block';
+            customEnd.style.display = 'inline-block';
+        } else {
+            customStart.style.display = 'none';
+            customEnd.style.display = 'none';
+        }
+    }
+
+    // Initial state
+    try { updateCustomInputs(); } catch(e){}
+
+    dateFilter.addEventListener('change', updateCustomInputs);
+
+    genBtn.addEventListener('click', function() {
+        const filter = dateFilter.value;
+        const start = customStart.value || null;
+        const end = customEnd.value || null;
+        if (filter === 'custom' && (!start || !end)) {
+            alert('Please select start and end dates for custom range');
+            return;
+        }
+        // Call the function from report.js
+        if (typeof generateReport === 'function') {
+            generateReport({ filter, start, end });
+        } else {
+            // If report.js hasn't loaded yet, try fetching after a short delay
+            console.warn('generateReport not available yet; retrying shortly');
+            setTimeout(() => {
+                if (typeof generateReport === 'function') {
+                    generateReport({ filter, start, end });
+                } else {
+                    alert('Report functionality not available yet. Please try again.');
+                }
+            }, 300);
+        }
+    });
+
+    const dlXlsxBtn = document.getElementById('downloadXlsxBtn');
+    if (dlXlsxBtn) {
+        dlXlsxBtn.addEventListener('click', function(){
+            // Prefer client-side styled export if available (no server dependency)
+            if (typeof downloadStyledExcel === 'function') {
+                downloadStyledExcel();
+                return;
+            }
+            if (typeof downloadXLSX === 'function') {
+                downloadXLSX();
+                return;
+            }
+            alert('Excel export not available yet. Generate a report first.');
+        });
+    }
+})();
+</script>

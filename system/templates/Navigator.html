@@ -1,0 +1,747 @@
+<div class="navbar">
+    <div class="navbar-container">
+        <div class="navbar-brand">
+            <h1 class="navbar-title">
+                <i class="fas fa-bird"></i> BiTSys
+            </h1>
+        </div>
+        <div class="navbar-user">
+            <button class="user-profile-btn" id="userMenuBtn">
+                <i class="fas fa-user-circle"></i>
+            </button>
+            <div class="user-dropdown" id="userDropdown">
+                <div class="dropdown-header">
+                    <div class="user-info">
+                        <div class="user-avatar">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <span class="user-email" id="userEmail">user@gmail.com</span>
+                    </div>
+                    <button class="dropdown-close" onclick="document.getElementById('userDropdown').classList.remove('active')">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <div class="dropdown-content">
+                    <div class="dropdown-item-label">Role:</div>
+                    <div class="dropdown-item-value" id="userRole">Admin</div>
+                    
+                    <hr style="margin: 12px 0; border: none; border-top: 1px solid #e0e0e0;">
+                    
+                    <a href="#" class="dropdown-item" onclick="return false;">
+                        <span>Activity Logs</span>
+                    </a>
+                    <!-- Appearance control removed -->
+                    <a href="#" class="dropdown-item" onclick="return false;">
+                        <span>User List</span>
+                    </a>
+                    <a href="#" class="dropdown-item" onclick="return false;">
+                        <span>Pending Users</span>
+                    </a>
+                    
+                    <hr style="margin: 12px 0; border: none; border-top: 1px solid #e0e0e0;">
+                    
+                    <a href="#" onclick="showLogoutConfirmation(); return false;" class="dropdown-item logout-item">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="sidebar">
+    <button id="toggleBtn" aria-label="Toggle sidebar">&#x276E;</button>
+    <h2 id="sidebarTitle">Bird Detection</h2>
+    <div class="nav-links">
+        <a href="#" onclick="loadStartDetection();return false;" data-page="detection">
+            <i class="fas fa-video"></i>
+            <span>Start Detection</span>
+        </a>
+        <a href="#" onclick="loadReports();return false;" data-page="reports">
+            <i class="fas fa-file-alt"></i>
+            <span>Reports</span>
+        </a>
+        <a href="#" onclick="loadMonthlyStats();return false;" data-page="stats">
+            <i class="fas fa-chart-bar"></i>
+            <span>Monthly Stats</span>
+        </a>
+        <!-- System Info removed -->
+        <a href="#" onclick="loadSpeciesFolder();return false;" data-page="folder">
+            <!-- Inline SVG folder icon for Species Folder -->
+            <svg class="icon-folder" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" title="Species Folder">
+                <g fill="none" fill-rule="evenodd">
+                    <path d="M2 4c0-1.1.9-2 2-2h8l2 2h8c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V4z" fill="currentColor" opacity="0.9" />
+                </g>
+            </svg>
+            <span>Species Folder</span>
+        </a>
+        <a href="#" onclick="loadArchive();return false;" data-page="archive">
+            <!-- Inline SVG archive icon: box with down arrow, uses currentColor for easy theming -->
+            <svg class="icon-archive" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" title="Archive">
+                <g fill="none" fill-rule="evenodd">
+                    <path d="M3 7.5C3 6.12 4.12 5 5.5 5h13c1.38 0 2.5 1.12 2.5 2.5V9H3V7.5z" fill="currentColor" opacity="0.95" />
+                    <path d="M21 10v7.5A2.5 2.5 0 0 1 18.5 20H5.5A2.5 2.5 0 0 1 3 17.5V10h18z" fill="currentColor" />
+                    <path d="M12 13.25a.75.75 0 0 1 .75.75v2.5a.75.75 0 0 1-1.5 0v-2.5A.75.75 0 0 1 12 13.25z" fill="#ffffff" opacity="0"/>
+                    <path d="M12 8.5l3 3h-2v3h-2v-3H9l3-3z" fill="#ffffff" />
+                </g>
+            </svg>
+            <span>Archive</span>
+        </a>
+        <a href="#" onclick="showLogoutConfirmation(); return false;">
+            <i class="fas fa-sign-out-alt"></i>
+            <span>Logout</span>
+        </a>
+        
+        <!-- Logout Confirmation Dialog -->
+        <dialog id="logoutDialog" class="modal-dialog">
+            <div class="modal-content">
+                <h3><i class="fas fa-sign-out-alt"></i> Confirm Logout</h3>
+                <p>Are you sure you want to logout?</p>
+                <div class="modal-buttons">
+                    <button onclick="closeLogoutDialog()" class="cancel-btn">
+                        <i class="fas fa-times"></i> Cancel
+                    </button>
+                    <button onclick="confirmLogout()" class="confirm-btn">
+                        <i class="fas fa-check"></i> Logout
+                    </button>
+                </div>
+            </div>
+        </dialog>
+
+        <!-- Theme selection removed -->
+    </div>
+    <style>
+        /* Navbar Styles */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background: linear-gradient(90deg, #2c3e50 0%, #34495e 100%);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+            z-index: 200;
+            border-bottom: 2px solid #007bff;
+        }
+
+        .navbar-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 100%;
+            padding: 0 20px;
+            max-width: 100%;
+        }
+
+        .navbar-brand {
+            display: flex;
+            align-items: center;
+        }
+
+        .navbar-title {
+            margin: 0;
+            color: white;
+            font-size: 1.5rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            letter-spacing: 0.5px;
+        }
+
+        .navbar-title i {
+            font-size: 1.8rem;
+            color: #007bff;
+        }
+
+        .navbar-user {
+            position: relative;
+        }
+
+        .user-profile-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 28px;
+            cursor: pointer;
+            transition: transform 0.2s, color 0.2s;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .user-profile-btn:hover {
+            transform: scale(1.1);
+            color: #007bff;
+        }
+
+        .user-dropdown {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            min-width: 280px;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: all 0.3s ease;
+            z-index: 1000;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+
+        .user-dropdown.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .dropdown-header {
+            background: linear-gradient(135deg, #7a8a99 0%, #6b7980 100%);
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+        }
+
+        .user-avatar {
+            width: 48px;
+            height: 48px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .user-email {
+            color: white;
+            font-size: 13px;
+            font-weight: 500;
+            word-break: break-all;
+        }
+
+        .dropdown-close {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s;
+            flex-shrink: 0;
+        }
+
+        .dropdown-close:hover {
+            transform: scale(1.2);
+        }
+
+        .dropdown-content {
+            padding: 12px 0;
+        }
+
+        .dropdown-item-label {
+            padding: 8px 16px;
+            color: #666;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .dropdown-item-value {
+            padding: 0 16px 12px 16px;
+            color: #333;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 16px;
+            color: #333;
+            text-decoration: none;
+            transition: all 0.2s;
+            border: none;
+            background: none;
+            width: 100%;
+            cursor: pointer;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        .dropdown-item:hover {
+            background: #f5f5f5;
+            color: #007bff;
+        }
+
+        .dropdown-item i {
+            width: 18px;
+            text-align: center;
+        }
+
+        .logout-item {
+            color: #dc3545;
+        }
+
+        .logout-item:hover {
+            background: #f8d7da;
+            color: #c82333;
+        }
+
+        /* Theme styles removed */
+    </style>
+    <style>
+        #sidebarTitle {
+            text-align: center;
+            margin: 20px 0;
+            color: white;
+            font-size: 1.2rem;
+        }
+
+        .nav-links {
+                /* default: left-align the nav items when sidebar is open */
+                display: flex;
+                flex-direction: column;
+                align-items: flex-start;
+                justify-content: flex-start;
+                gap: 16px; /* increase vertical spacing */
+                height: calc(100vh - 120px); /* leave room for title/logout */
+                padding: 6px 14px; /* slightly more horizontal breathing room */
+                overflow: visible;
+            }
+
+        .nav-links a {
+            display: flex;
+            align-items: center;
+            gap: 12px; /* space between icon and label */
+            padding: 10px 10px; /* uniform vertical/horizontal padding */
+            color: white;
+            text-decoration: none;
+            margin: 0;
+            border-radius: 6px;
+            transition: background 0.18s, transform 0.12s;
+            width: 100%;
+            box-sizing: border-box;
+            line-height: 1.25;
+        }
+
+        .nav-links a:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .nav-links a.active {
+            background: rgba(255, 255, 255, 0.2);
+            border-left: 3px solid #007bff;
+            padding-left: 9px; /* Compensate for the border */
+            font-weight: bold;
+            position: relative;
+        }
+
+        .nav-links a.active::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 0;
+            height: 100%;
+            width: 3px;
+            background: #007bff;
+        }
+
+        .nav-links a.active i {
+            color: #007bff;
+        }
+
+        .nav-links i, .nav-links svg.icon-archive {
+            width: 28px; /* slightly larger to match label height */
+            height: 28px;
+            min-width: 28px;
+            margin-right: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Species icon: SVG folder icon with white glyph */
+        .nav-links svg.icon-folder {
+            width: 22px;
+            height: 22px;
+            min-width: 22px;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 12px;
+            color: #ffffff;
+            transition: color 0.18s ease, transform 0.12s ease;
+        }
+        .nav-links a:hover svg.icon-folder { color: #e6eefc; }
+        .nav-links a.active svg.icon-folder { color: #007bff; }
+    </style>
+
+    <script>
+        // User dropdown menu toggle and user info
+        document.addEventListener('DOMContentLoaded', function() {
+            const userMenuBtn = document.getElementById('userMenuBtn');
+            const userDropdown = document.getElementById('userDropdown');
+            const userEmailEl = document.getElementById('userEmail');
+            const userRoleEl = document.getElementById('userRole');
+
+            // Fetch and display user info
+            fetch('/get-user-info')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.email) {
+                        userEmailEl.textContent = data.email;
+                    }
+                    if (data.role) {
+                        userRoleEl.textContent = data.role;
+                    }
+                })
+                .catch(error => console.log('Could not load user info'));
+
+            if (userMenuBtn && userDropdown) {
+                userMenuBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    userDropdown.classList.toggle('active');
+                });
+
+                // Close dropdown when clicking outside
+                document.addEventListener('click', function(e) {
+                    if (!userDropdown.contains(e.target) && !userMenuBtn.contains(e.target)) {
+                        userDropdown.classList.remove('active');
+                    }
+                });
+
+                // Close dropdown when a link is clicked
+                userDropdown.querySelectorAll('.dropdown-item').forEach(link => {
+                    link.addEventListener('click', function(e) {
+                        if (e.target.closest('.logout-item') === null) {
+                            userDropdown.classList.remove('active');
+                        }
+                    });
+                });
+            }
+        });
+    </script>
+
+    <!-- Theme JS removed -->
+
+    <script>
+        // Initialize active page tracking
+        let currentActivePage = '';
+
+        // Set active navigation item
+        function setActiveNavItem(pageId) {
+            // Remove active class from all nav items
+            document.querySelectorAll('.nav-links a').forEach(link => {
+                link.classList.remove('active');
+            });
+            // Add active class to current page's nav item
+            const activeLink = document.querySelector(`.nav-links a[data-page="${pageId}"]`);
+            if (activeLink) {
+                activeLink.classList.add('active');
+                currentActivePage = pageId;
+            }
+        }
+
+        // Update the load functions to set active state
+        function loadStartDetection() {
+            setActiveNavItem('detection');
+            window.location.href = '/detection';
+        }
+
+        function loadReports() {
+            setActiveNavItem('reports');
+            window.location.href = '/reports';
+        }
+
+        function loadMonthlyStats() {
+            setActiveNavItem('stats');
+            window.location.href = '/monthly-stats';
+        }
+
+        // SystemInfo removed: no-op nav entry removed
+
+        function loadSpeciesFolder() {
+            setActiveNavItem('folder');
+            window.location.href = '/species-folder';
+        }
+
+        function loadArchive() {
+            setActiveNavItem('archive');
+            window.location.href = '/archive';
+        }
+
+        // Function to determine current page from URL
+        function getCurrentPageFromPath() {
+            const path = window.location.pathname;
+            if (path.includes('detection')) return 'detection';
+            if (path.includes('reports')) return 'reports';
+            if (path.includes('monthly-stats')) return 'stats';
+            // system-info removed
+            if (path.includes('species-folder')) return 'folder';
+            if (path.includes('archive')) return 'archive';
+            return '';
+        }
+
+        // Initialize the active state
+        function initializeActiveState() {
+            const pageId = getCurrentPageFromPath();
+            if (pageId) {
+                setActiveNavItem(pageId);
+            }
+        }
+
+        // Set up event listeners
+        document.addEventListener('DOMContentLoaded', initializeActiveState);
+        window.addEventListener('load', initializeActiveState);
+        window.addEventListener('popstate', initializeActiveState);
+
+        function showLogoutConfirmation() {
+            const dialog = document.getElementById('logoutDialog');
+            dialog.showModal();
+        }
+
+        function closeLogoutDialog() {
+            const dialog = document.getElementById('logoutDialog');
+            dialog.close();
+        }
+
+        function confirmLogout() {
+            window.location.href = '/logout';
+        }
+
+        // Close dialog if clicking outside of it
+        document.getElementById('logoutDialog').addEventListener('click', (e) => {
+            const dialogDimensions = e.target.getBoundingClientRect();
+            if (
+                e.clientX < dialogDimensions.left ||
+                e.clientX > dialogDimensions.right ||
+                e.clientY < dialogDimensions.top ||
+                e.clientY > dialogDimensions.bottom
+            ) {
+                closeLogoutDialog();
+            }
+        });
+    </script>
+</div>
+<style>
+    /* Static sidebar styles (non-responsive) */
+    #sidebarTitle{ text-align:center; margin:18px 0; color:white; font-size:1.2rem }
+    .nav-links{ 
+        display:flex; 
+        flex-direction:column; 
+        align-items:flex-start; 
+        justify-content:flex-start; 
+        gap:16px;
+        height: calc(100vh - 120px);
+        padding:6px 14px;
+        overflow:visible;
+    }
+    .nav-links a{ display:flex; align-items:center; gap:12px; padding:10px 10px; color:white; text-decoration:none; margin:0; border-radius:6px; transition:background 0.18s, transform 0.12s; width:100%; box-sizing:border-box; line-height:1.25 }
+    .nav-links a:hover{ background:rgba(255,255,255,0.04); transform: translateY(-1px) }
+    .nav-links i, .nav-links svg.icon-archive{ width:28px; height:28px; min-width:28px; margin-right:12px; display:inline-flex; align-items:center; justify-content:center }
+
+    /* Archive icon: small box glyph (SVG) that follows text color */
+    .nav-links .icon-archive{
+        width:22px;
+        height:22px;
+        min-width:22px;
+        display:inline-block;
+        vertical-align:middle;
+        margin-right:10px;
+        color: #ffffff; /* controls SVG fill via currentColor */
+        transition: color 0.18s ease, transform 0.12s ease;
+    }
+    .nav-links a:hover .icon-archive{ color: #e6eefc; }
+    .nav-links a.active .icon-archive{ color: #007bff; }
+
+    /* Duplicate species icon rules for the lower static block to keep consistency */
+    .nav-links svg.icon-folder{ width:22px; height:22px; min-width:22px; display:inline-block; vertical-align:middle; margin-right:12px; color:#ffffff; transition: color 0.18s ease }
+    .nav-links a:hover svg.icon-folder{ color: #e6eefc }
+    .nav-links a.active svg.icon-folder{ color: #007bff }
+
+    /* Collapsed sidebar: center icons and hide labels */
+    .sidebar.collapsed .nav-links{
+        align-items: center;
+        justify-content: center;
+        gap:14px;
+        padding:0;
+        height: auto;
+    }
+    .sidebar.collapsed .nav-links a{
+        justify-content: center;
+    }
+    .sidebar.collapsed .nav-links a span{ display: none }
+    .sidebar.collapsed .nav-links i{ margin-right: 0 }
+    .logout{ margin-top:18px; border-top:1px solid rgba(255,255,255,0.06); padding-top:12px }
+</style>
+    
+    <script src="{{ url_for('static', filename='js/icons-replace.js') }}"></script>
+
+    <!-- Modal Dialog Styles -->
+    <style>
+        .modal-dialog {
+            padding: 0;
+            border: none;
+            border-radius: 8px;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.2);
+            background: white;
+            animation: modalFadeIn 0.3s ease-out;
+        }
+
+        .modal-dialog::backdrop {
+            background: rgba(0, 0, 0, 0.5);
+            animation: backdropFadeIn 0.3s ease-out;
+        }
+
+        .modal-content {
+            padding: 24px;
+            min-width: 300px;
+        }
+
+        .modal-content h3 {
+            margin: 0 0 16px 0;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.2rem;
+        }
+
+        .modal-content p {
+            margin: 0 0 20px 0;
+            color: #666;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+        }
+
+        .modal-buttons button {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .cancel-btn {
+            background: #f8f9fa;
+            color: #666;
+        }
+
+        .confirm-btn {
+            background: #dc3545;
+            color: white;
+        }
+
+        .cancel-btn:hover {
+            background: #e9ecef;
+        }
+
+        .confirm-btn:hover {
+            background: #c82333;
+        }
+
+        @keyframes modalFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes backdropFadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+    </style>
+
+    <style>
+        /* Mobile: convert left sidebar to bottom navigation and hide toggle */
+        @media screen and (max-width: 900px) {
+            /* Bottom nav, icons-first for mobile */
+            #sidebarTitle { display: none !important; }
+            .sidebar { position: fixed !important; bottom: 0 !important; left: 0 !important; width: 100% !important; height: 64px !important; padding: 0 !important; border-right: none !important; border-top: 1px solid rgba(255,255,255,0.08) !important; background: rgba(28,43,58,0.98) !important; z-index: 1000 !important; }
+            .nav-links {
+                display: flex !important;
+                flex-direction: row !important;
+                align-items: center !important;
+                justify-content: space-between !important;
+                gap: 6px !important;
+                height: 100% !important;
+                padding: 0 6px !important;
+                overflow-x: auto !important;
+                white-space: nowrap !important;
+            }
+            .nav-links a {
+                flex: 0 0 auto !important;
+                min-width: 44px !important;
+                max-width: 80px !important;
+                display: flex !important;
+                flex-direction: column !important;
+                align-items: center !important;
+                justify-content: center !important;
+                padding: 6px 6px !important;
+                margin: 0 !important;
+                border-left: none !important;
+            }
+            
+            .nav-links a.active {
+                background: rgba(255, 255, 255, 0.15) !important;
+                border-top: 3px solid #007bff !important;
+                padding-top: 3px !important;
+            }
+            
+            .nav-links a.active::after {
+                display: none !important;
+            }
+            .nav-links a span { display: none !important; } /* icon-only on mobile so all items fit */
+            .nav-links i { font-size: 20px !important; }
+            /* ensure logout is at the end and visible */
+            .nav-links a:last-child { margin-right: 6px !important; }
+            /* hide toggle on mobile */
+            #toggleBtn { display: none !important; pointer-events: none !important; }
+            /* optionally hide scrollbar but keep scroll functionality */
+            .nav-links::-webkit-scrollbar { height: 6px; }
+            .nav-links::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 3px; }
+            /* Mobile: archive icon size override */
+            .nav-links i.icon-archive { width:28px !important; height:28px !important; min-width:28px !important; }
+            /* Mobile: species icon sizing */
+            .nav-links svg.icon-folder { width:22px !important; height:22px !important; min-width:22px !important; }
+        }
+    </style>

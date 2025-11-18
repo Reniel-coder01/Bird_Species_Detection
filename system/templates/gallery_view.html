@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Gallery</title>
+    <style>
+        body { 
+            background: linear-gradient(rgba(248,250,252,0.7), rgba(241,245,249,0.7)), url('/static/images/background.png') center/cover fixed no-repeat;
+            color: #0b1220; 
+            font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+            min-height: 100vh;
+            padding: 12px;
+            margin: 0;
+        }
+
+        .gallery-page { 
+            width: 100%;
+            height: calc(100vh - 24px);
+            margin: 0 auto; 
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel {
+            background: linear-gradient(180deg, rgba(3,7,12,0.75), rgba(6,10,15,0.7));
+            border-radius: 12px;
+            box-shadow: 0 12px 48px rgba(0,0,0,0.4);
+            color: #e6eef6;
+            border: 1px solid rgba(255,255,255,0.05);
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .gallery-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            padding: 16px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            background: linear-gradient(180deg, rgba(3,7,12,0.96), rgba(6,10,15,0.92));
+            backdrop-filter: blur(6px);
+            position: sticky;
+            top: 12px;
+            z-index: 30;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .icon-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px;
+            min-width: 42px;
+            height: 42px;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .icon-btn:hover {
+            background: rgba(255,255,255,0.12);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .icon-btn svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        .header-left { display:flex; align-items:center; gap:14px; }
+        .page-title { font-size: 32px; margin: 0; color: #ffffff; font-weight:800; text-shadow: 0 2px 12px rgba(0,0,0,0.6); }
+        .gallery-title { font-size: 14px; color: #cfe7ff; margin-top:4px; }
+        .back-link { color:#cfe7ff; text-decoration:none; font-size:16px; padding:8px 10px; background: rgba(255,255,255,0.04); border-radius:8px; }
+        .back-link:hover { background: rgba(255,255,255,0.08); }
+
+        /* Scrollable content with better spacing */
+        .gallery-content {
+            padding: 28px;
+            background: transparent;
+            flex: 1 1 auto;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255,255,255,0.18) transparent;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 40px; /* increased spacing */
+            align-content: start;
+        }
+
+        .gallery-content::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .gallery-content::-webkit-scrollbar-thumb {
+            background-color: rgba(255,255,255,0.2);
+            border-radius: 4px;
+        }
+
+        .gallery-item { 
+            background: rgba(10,14,20,0.62); 
+            border-radius: 12px; 
+            min-height: 160px; 
+            overflow: hidden;
+            position: relative;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        /* Selection overlay */
+        .select-overlay {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            background: rgba(255,255,255,0.06);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.08);
+            cursor: pointer;
+            z-index: 40;
+        }
+
+        .gallery-item.select-mode .select-overlay { display: flex }
+        .gallery-item .select-overlay input[type="checkbox"] { width: 18px; height: 18px; }
+
+        /* Floating action bar for selection actions */
+        .selection-bar {
+            position: fixed;
+            right: 26px;
+            bottom: 26px;
+            background: rgba(3,7,12,0.9);
+            color: #fff;
+            padding: 10px 12px;
+            border-radius: 10px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            z-index: 9999;
+            box-shadow: 0 8px 28px rgba(0,0,0,0.45);
+            border: 1px solid rgba(255,255,255,0.04);
+        }
+
+        .selection-bar button { padding: 8px 12px; border-radius: 8px; border: none; cursor: pointer }
+        .selection-bar .download-btn { background: linear-gradient(90deg,#28a745,#1e7e34); color: #fff }
+        .selection-bar .delete-btn { background: linear-gradient(90deg,#dc3545,#b21f2d); color: #fff }
+        .selection-bar .cancel-btn { background: rgba(255,255,255,0.06); color: #fff }
+
+        /* Image viewer modal */
+        .image-viewer {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.85);
+            z-index: 10000;
+            padding: 30px;
+        }
+
+        .image-viewer.active { display: flex }
+
+        .viewer-frame {
+            position: relative;
+            max-width: 96%;
+            max-height: 96%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .viewer-img {
+            max-width: 100%;
+            max-height: 100%;
+            border-radius: 8px;
+            box-shadow: 0 8px 36px rgba(0,0,0,0.6);
+        }
+
+        .viewer-control {
+            /* place controls outside the image area so they don't obscure the photo */
+            position: fixed;
+            top: 50%;
+            transform: translateY(-50%);
+            /* high-contrast blue gradient */
+            background: linear-gradient(180deg,#0b6cff 0%,#0056b3 100%);
+            color: #fff;
+            border: none;
+            width: 56px;
+            height: 56px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 22px;
+            font-weight: 700;
+            backdrop-filter: blur(4px);
+            box-shadow: 0 8px 20px rgba(11,108,255,0.25);
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+            z-index: 10001;
+        }
+
+        .viewer-control:hover { transform: translateY(-50%) scale(1.06); box-shadow: 0 12px 28px rgba(11,108,255,0.32); }
+
+        /* place controls outside the frame at the sides of the viewport */
+        .viewer-control.prev { left: 18px; }
+        .viewer-control.next { right: 18px; }
+
+        .viewer-close {
+            /* place close outside the image (top-right of viewport) to avoid covering image */
+            position: fixed;
+            top: 18px;
+            right: 18px;
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            background: linear-gradient(180deg,#ff6b6b 0%,#c92a2a 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border: none;
+            color: #fff;
+            font-size: 20px;
+            font-weight: 700;
+            box-shadow: 0 8px 20px rgba(201,42,42,0.28);
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+            z-index: 10002;
+        }
+
+        .viewer-close:hover { transform: scale(1.06); box-shadow: 0 12px 28px rgba(201,42,42,0.34); }
+
+        .gallery-item:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+        }
+
+        .thumb { 
+            width:100%; 
+            height:auto; 
+            border-radius:10px; 
+            overflow:hidden; 
+            background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.15)); 
+            display:block; 
+        }
+
+        .gallery-item img { 
+            width:100%; 
+            height:100%; 
+            object-fit:cover; 
+            display:block; 
+        }
+
+        .timestamp {
+            font-size:12px;
+            color:#ffffff;
+            background: rgba(0,0,0,0.72);
+            padding:6px 10px;
+            border-radius:6px;
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.45);
+            font-weight:600;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 1400px) {
+            .gallery-content {
+                grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+                gap: 36px;
+                padding: 32px;
+            }
+            .page-title { font-size: 28px; }
+        }
+
+        @media (max-width: 1024px) {
+            .gallery-content {
+                grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+                gap: 30px;
+                padding: 28px;
+            }
+            .page-title { font-size: 24px; }
+        }
+
+        @media (max-width: 768px) {
+            .gallery-content {
+                grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+                gap: 24px;
+                padding: 22px;
+            }
+            .page-title { font-size: 22px; }
+        }
+
+        @media (max-width: 480px) {
+            .gallery-content {
+                grid-template-columns: 1fr;
+                padding: 18px;
+                gap: 20px;
+            }
+            .page-title { font-size: 20px; }
+        }
+    </style>
+</head>
+<body data-species="{{ species|default('')|e }}">
+    <main class="gallery-page">
+        <div class="panel">
+            <header class="gallery-header">
+                <div class="header-left">
+                    <a href="{{ url_for('dashboard') }}?open=species-folder" class="back-link" id="backToFolder" onclick="handleBackToFolder(event)" title="Back to Species Folder" aria-label="Back to Species Folder">
+                        <!-- SVG chevron for consistent styling -->
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+                    </a>
+                    <div>
+                        <h1 class="page-title">Species Folder</h1>
+                        <div class="gallery-title"></div>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <button id="sortBtn" class="icon-btn" title="Sort images (toggle newest/oldest)" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h6v-2H3v2zM3 6v2h18V6H3zm0 7h12v-2H3v2z"/></svg>
+                    </button>
+                    <button id="selectBtn" class="icon-btn" title="Select images" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.11 0 2-.9 2-2V5c0-1.1-.89-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+                        <span class="selected-count" style="display:none">0</span>
+                    </button>
+                </div>
+            </header>
+
+            <section class="gallery-content" id="galleryContent">
+                <div class="loading">Loading images...</div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        function handleBackToFolder(e) {
+            if (e && e.preventDefault) e.preventDefault();
+            // Prefer existing app navigation function if available
+            try {
+                if (typeof loadSpeciesFolder === 'function') {
+                    loadSpeciesFolder();
+                    return;
+                }
+            } catch (err) {
+                // ignore
+            }
+            // Try to simulate a click on sidebar link that has data-page="folder"
+            try {
+                var sidebarLink = document.querySelector('a[data-page="folder"]');
+                if (sidebarLink) {
+                    sidebarLink.click();
+                    return;
+                }
+            } catch (err) {
+                // ignore
+            }
+            // Final fallback: navigate to dashboard and ask it to open the species folder
+            // This ensures the full layout (sidebar + theme) is present on direct navigations.
+            window.location.href = "{{ url_for('dashboard') }}?open=species-folder";
+        }
+
+        // lightweight toast notifications (non-blocking)
+        function ensureToastContainer(){
+            if (document.getElementById('toastContainer')) return;
+            const c = document.createElement('div');
+            c.id = 'toastContainer';
+            c.style.position = 'fixed';
+            c.style.right = '16px';
+            c.style.bottom = '16px';
+            c.style.zIndex = 13000;
+            c.style.display = 'flex';
+            c.style.flexDirection = 'column';
+            c.style.gap = '8px';
+            document.body.appendChild(c);
+        }
+
+        function showToast(msg, type){
+            try{
+                ensureToastContainer();
+                const container = document.getElementById('toastContainer');
+                const t = document.createElement('div');
+                t.className = 'toast-item';
+                t.style.minWidth = '180px';
+                t.style.maxWidth = '320px';
+                t.style.padding = '10px 12px';
+                t.style.borderRadius = '8px';
+                t.style.boxShadow = '0 6px 18px rgba(0,0,0,0.18)';
+                t.style.color = '#fff';
+                t.style.fontSize = '13px';
+                t.style.opacity = '0';
+                t.style.transition = 'opacity 220ms ease, transform 220ms ease';
+                t.style.transform = 'translateY(6px)';
+                if (type === 'error') t.style.background = '#d9534f';
+                else if (type === 'success') t.style.background = '#28a745';
+                else t.style.background = '#333';
+                t.textContent = msg;
+                container.appendChild(t);
+                // animate in
+                requestAnimationFrame(()=>{ t.style.opacity = '1'; t.style.transform = 'translateY(0)'; });
+                // remove after a delay
+                setTimeout(()=>{
+                    t.style.opacity = '0'; t.style.transform = 'translateY(6px)';
+                    setTimeout(()=>{ try{ t.remove(); }catch(e){} }, 260);
+                }, 3200);
+            }catch(e){ console.warn('toast error', e); }
+        }
+
+        function renderGallery(species, dateFilter) {
+            const content = document.getElementById('galleryContent');
+            if (!content) return;
+
+            const titleEl = document.querySelector('.gallery-title');
+            let title = (species || '').replace(/_/g, ' ') + ' Gallery';
+            if (dateFilter) {
+                title += ' — ' + dateFilter;
+            }
+            if (titleEl) titleEl.textContent = title;
+
+            content.innerHTML = '<div class="loading">Loading images for ' + species + '...</div>';
+
+                // store gallery state for sorting/selection
+                window.galleryState = window.galleryState || {};
+                window.galleryState.species = species || '';
+                window.galleryState.dateFilter = dateFilter || null;
+                window.galleryState.images = [];
+                window.galleryState.sort = window.galleryState.sort || 'desc'; // default: newest first
+                window.galleryState.selectionMode = false;
+                window.galleryState.selected = new Set();
+
+                fetch(`/api/species-images/${encodeURIComponent(species || '')}`)
+                .then(response => {
+                    if (!response.ok) throw new Error('Network response was not ok');
+                    return response.json();
+                })
+                .then(payload => {
+                        let images = payload && payload.images ? payload.images : [];
+                        
+                        // Filter by date if provided
+                        if (dateFilter) {
+                            images = images.filter(img => {
+                                if (img.timestamp) {
+                                    const imgDate = new Date(img.timestamp).toISOString().split('T')[0];
+                                    return imgDate === dateFilter;
+                                }
+                                return false;
+                            });
+                        }
+                        
+                        window.galleryState.images = images.slice();
+                        content.innerHTML = '';
+                        if (!images.length) {
+                            content.innerHTML = '<div class="loading">No images found' + (dateFilter ? ' for ' + dateFilter : '') + '</div>';
+                            return;
+                        }
+
+                                // render using a function that respects sort/selection
+                                    renderImagesFromState();
+                })
+                .catch(error => {
+                    content.innerHTML = `<div class="loading">Error loading images: ${error.message}</div>`;
+                });
+        }
+
+            function renderImagesFromState() {
+                const content = document.getElementById('galleryContent');
+                if (!content || !window.galleryState) return;
+                const images = (window.galleryState.images || []).slice();
+                // sort by timestamp if present, else filename
+                images.sort((a,b) => {
+                    const getKey = (x) => {
+                        // prefer timestamp (string) parseable to Date
+                        if (x.timestamp) return new Date(x.timestamp).getTime() || 0;
+                        return x.filename ? x.filename.toLowerCase() : 0;
+                    };
+                    const ka = getKey(a);
+                    const kb = getKey(b);
+                    if (window.galleryState.sort === 'asc') return ka - kb;
+                    return kb - ka;
+                });
+
+                // keep the currently displayed (sorted) list so viewer navigation matches what's shown
+                window.galleryState.viewImages = images;
+                content.innerHTML = '';
+                if (!images.length) { content.innerHTML = '<div class="loading">No images found</div>'; return; }
+
+                images.forEach(img => {
+                    const item = document.createElement('div');
+                    item.className = 'gallery-item';
+                    if (window.galleryState.selectionMode) item.classList.add('select-mode');
+                    item.dataset.filename = img.filename || '';
+
+                    // selection overlay
+                    const overlay = document.createElement('div');
+                    overlay.className = 'select-overlay';
+                    overlay.title = 'Select image';
+                    const cb = document.createElement('input');
+                    cb.type = 'checkbox';
+                    cb.checked = window.galleryState.selected.has(img.filename);
+                    overlay.appendChild(cb);
+                    // toggle selection when overlay clicked
+                    overlay.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        toggleSelect(img.filename, cb);
+                    });
+                    item.appendChild(overlay);
+
+                    const placeholder = document.createElement('div');
+                    placeholder.className = 'loading';
+                    placeholder.textContent = 'Loading...';
+                    item.appendChild(placeholder);
+
+                    const wrap = document.createElement('div');
+                    wrap.className = 'thumb';
+                    const imgEl = document.createElement('img');
+                    imgEl.loading = 'lazy';
+                    imgEl.alt = window.galleryState.species || '';
+                    wrap.appendChild(imgEl);
+                    item.appendChild(wrap);
+
+                    const ts = document.createElement('div');
+                    ts.className = 'timestamp';
+                    ts.style.display = 'none';
+                    // Format: Nov 8, 2025 — 12:00 AM (78%)
+                    function formatTimestamp(epochSec, confidence) {
+                        try {
+                            if (!epochSec && epochSec !== 0) return '';
+                            const d = new Date(Number(epochSec) * 1000);
+                            const datePart = d.toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+                            const timePart = d.toLocaleString(undefined, { hour: 'numeric', minute: '2-digit', hour12: true });
+                            let out = `${datePart} — ${timePart}`;
+                            if (typeof confidence === 'number') {
+                                out += ` (${Math.round(confidence * 100)}%)`;
+                            }
+                            return out;
+                        } catch (e) { return ''; }
+                    }
+
+                    if (img.ts) {
+                        ts.textContent = formatTimestamp(img.ts, img.confidence);
+                    } else if (img.timestamp) {
+                        // fallback: try to parse timestamp string like 'YYYY-MM-DD HH:MM:SS'
+                        try {
+                            const parsed = new Date(img.timestamp.replace(' ', 'T'));
+                            if (!isNaN(parsed.getTime())) {
+                                ts.textContent = formatTimestamp(parsed.getTime() / 1000, img.confidence);
+                            } else {
+                                ts.textContent = img.timestamp + (img.confidence ? ` (${(img.confidence*100).toFixed(0)}%)` : '');
+                            }
+                        } catch (e) {
+                            ts.textContent = img.timestamp + (img.confidence ? ` (${(img.confidence*100).toFixed(0)}%)` : '');
+                        }
+                    } else {
+                        ts.textContent = '';
+                    }
+                    item.appendChild(ts);
+
+                    imgEl.onload = function() { placeholder.remove(); if (ts.textContent) ts.style.display = ''; };
+                    imgEl.onerror = function() { placeholder.textContent = 'Error loading image'; placeholder.style.color = 'red'; };
+
+                    imgEl.src = img.url;
+
+                    // click on item opens full image (viewer) or toggles selection
+                    item.addEventListener('click', () => {
+                        if (window.galleryState.selectionMode) {
+                            // toggle when in selection mode
+                            toggleSelect(img.filename, overlay.querySelector('input[type=checkbox]'));
+                            return;
+                        }
+                        // otherwise open viewer using the currently displayed (sorted) list
+                        const idx = (window.galleryState.viewImages || []).indexOf(img);
+                        openImageViewer(idx);
+                    });
+
+                    content.appendChild(item);
+                });
+                updateSelectionUI();
+            }
+
+                // Image viewer DOM (append once)
+                (function ensureViewerExists(){
+                    if (document.getElementById('imageViewer')) return;
+                    const v = document.createElement('div');
+                    v.id = 'imageViewer';
+                    v.className = 'image-viewer';
+                    v.innerHTML = `
+                        <div class="viewer-frame" role="dialog" aria-modal="true">
+                            <button class="viewer-close" id="viewerClose" title="Close">✕</button>
+                            <button class="viewer-control prev" id="viewerPrev" title="Previous">‹</button>
+                            <img id="viewerImg" class="viewer-img" src="" alt="" />
+                            <button class="viewer-control next" id="viewerNext" title="Next">›</button>
+                        </div>
+                    `;
+                    document.body.appendChild(v);
+                    // wire controls
+                    document.getElementById('viewerClose').addEventListener('click', closeImageViewer);
+                    document.getElementById('viewerPrev').addEventListener('click', () => shiftViewer(-1));
+                    document.getElementById('viewerNext').addEventListener('click', () => shiftViewer(1));
+                    // click outside to close
+                    v.addEventListener('click', (e)=>{ if (e.target === v) closeImageViewer(); });
+                })();
+
+                let viewerIndex = -1;
+                function openImageViewer(index) {
+                    if (!window.galleryState) return;
+                    const list = window.galleryState.viewImages || window.galleryState.images || [];
+                    if (!Array.isArray(list)) return;
+                    if (index < 0 || index >= list.length) return;
+                    viewerIndex = index;
+                    const img = list[index];
+                    const v = document.getElementById('imageViewer');
+                    const imgEl = document.getElementById('viewerImg');
+                    imgEl.src = img.url;
+                    imgEl.alt = img.filename || '';
+                    v.classList.add('active');
+                    // focus for keyboard nav
+                    imgEl.focus && imgEl.focus();
+                    // add keyboard handler
+                    document.addEventListener('keydown', viewerKeyHandler);
+                }
+
+                function closeImageViewer() {
+                    const v = document.getElementById('imageViewer');
+                    if (!v) return;
+                    v.classList.remove('active');
+                    document.removeEventListener('keydown', viewerKeyHandler);
+                    viewerIndex = -1;
+                }
+
+                function shiftViewer(delta) {
+                    if (!window.galleryState) return;
+                    const list = window.galleryState.viewImages || window.galleryState.images || [];
+                    if (!Array.isArray(list)) return;
+                    let n = list.length;
+                    if (n === 0) return;
+                    viewerIndex = (viewerIndex + delta + n) % n;
+                    const img = list[viewerIndex];
+                    const imgEl = document.getElementById('viewerImg');
+                    imgEl.src = img.url;
+                    imgEl.alt = img.filename || '';
+                }
+
+                function viewerKeyHandler(e) {
+                    if (e.key === 'Escape') { closeImageViewer(); }
+                    else if (e.key === 'ArrowLeft') { shiftViewer(-1); }
+                    else if (e.key === 'ArrowRight') { shiftViewer(1); }
+                }
+
+            function toggleSelect(filename, checkbox) {
+                if (!window.galleryState) return;
+                if (window.galleryState.selected.has(filename)) {
+                    window.galleryState.selected.delete(filename);
+                    if (checkbox) checkbox.checked = false;
+                } else {
+                    window.galleryState.selected.add(filename);
+                    if (checkbox) checkbox.checked = true;
+                }
+                updateSelectionUI();
+            }
+
+            function updateSelectionUI() {
+                const count = window.galleryState ? window.galleryState.selected.size : 0;
+                const span = document.querySelector('.selected-count');
+                if (span) {
+                    span.textContent = count;
+                    span.style.display = (window.galleryState && window.galleryState.selectionMode) ? '' : 'none';
+                }
+                // show or hide floating selection bar
+                let bar = document.getElementById('selectionBar');
+                if (window.galleryState && window.galleryState.selectionMode && count > 0) {
+                    if (!bar) {
+                        bar = document.createElement('div');
+                        bar.id = 'selectionBar';
+                        bar.className = 'selection-bar';
+                        bar.innerHTML = `
+                            <div class="count">Selected: <strong id="selCount">${count}</strong></div>
+                            <button class="download-btn" id="downloadSelected">Download</button>
+                            <button class="delete-btn" id="deleteSelected">Delete</button>
+                            <button class="cancel-btn" id="cancelSelection">Cancel</button>
+                        `;
+                        document.body.appendChild(bar);
+                        document.getElementById('downloadSelected').addEventListener('click', downloadSelected);
+                        document.getElementById('deleteSelected').addEventListener('click', deleteSelected);
+                        document.getElementById('cancelSelection').addEventListener('click', () => toggleSelectionMode(false));
+                    }
+                    const sc = document.getElementById('selCount'); if (sc) sc.textContent = count;
+                } else {
+                    if (bar) bar.remove();
+                }
+            }
+
+            // create a reusable confirmation modal for deletions
+            (function ensureDeleteModal(){
+                if (document.getElementById('confirmDeleteModal')) return;
+                const m = document.createElement('div');
+                m.id = 'confirmDeleteModal';
+                m.style.display = 'none';
+                m.innerHTML = `
+                    <div class="modal-overlay" style="position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:12000;">
+                        <div class="modal-card" style="background:#fff;color:#111;padding:18px;border-radius:10px;max-width:600px;width:90%;box-shadow:0 8px 40px rgba(0,0,0,0.4);">
+                            <h3 style="margin:0 0 8px 0">Confirm Delete</h3>
+                            <p id="confirmDeleteMessage">Are you sure?</p>
+                            <div id="confirmDeleteList" style="max-height:220px;overflow:auto;margin:8px 0;padding:8px;border:1px solid #eee;border-radius:6px;background:#fafafa;font-size:13px"></div>
+                            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+                                <button id="confirmDeleteCancel" style="padding:8px 12px;border-radius:6px;border:1px solid #ccc;background:#f5f5f5;">Cancel</button>
+                                <button id="confirmDeleteOk" style="padding:8px 12px;border-radius:6px;border:none;background:#dc3545;color:#fff;">Delete</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(m);
+                document.getElementById('confirmDeleteCancel').addEventListener('click', ()=>{ document.getElementById('confirmDeleteModal').style.display='none'; });
+            })();
+
+            async function deleteSelected() {
+                if (!window.galleryState) return;
+                const filenames = Array.from(window.galleryState.selected);
+                if (!filenames.length) return;
+
+                // show modal with list
+                const modal = document.getElementById('confirmDeleteModal');
+                const listEl = document.getElementById('confirmDeleteList');
+                const msg = document.getElementById('confirmDeleteMessage');
+                listEl.innerHTML = '';
+                filenames.forEach(f => { const d = document.createElement('div'); d.textContent = f; listEl.appendChild(d); });
+                msg.textContent = `Delete ${filenames.length} selected image(s)? This will move them to the Archived folder (no subfolders).`;
+                modal.style.display = '';
+
+                const okBtn = document.getElementById('confirmDeleteOk');
+                const cancelBtn = document.getElementById('confirmDeleteCancel');
+
+                const onCancel = () => { modal.style.display='none'; okBtn.removeEventListener('click', onOk); cancelBtn.removeEventListener('click', onCancel); };
+                const onOk = async () => {
+                    okBtn.disabled = true;
+                    try {
+                        const res = await fetch('/api/delete-image', {
+                            method: 'POST', headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({ species: window.galleryState.species, filenames: filenames })
+                        });
+                        const payload = await res.json();
+                        if (!payload || !payload.success) {
+                            showToast('Delete failed: ' + (payload && payload.error ? payload.error : 'unknown'), 'error');
+                            return;
+                        }
+                        const deleted = payload.deleted || [];
+                        window.galleryState.images = window.galleryState.images.filter(i => !deleted.includes(i.filename));
+                        deleted.forEach(d=>window.galleryState.selected.delete(d));
+                        renderImagesFromState();
+                        if (deleted.length) showToast(`Moved ${deleted.length} image(s) to Archived folder`, 'success');
+                        if (payload.errors && Object.keys(payload.errors).length) console.warn('Delete errors', payload.errors);
+                    } catch (e) {
+                        console.error('Delete error', e);
+                        showToast('Error deleting images: ' + (e && e.message ? e.message : e), 'error');
+                    } finally {
+                        okBtn.disabled = false;
+                        modal.style.display = 'none';
+                        okBtn.removeEventListener('click', onOk);
+                        cancelBtn.removeEventListener('click', onCancel);
+                    }
+                };
+
+                okBtn.addEventListener('click', onOk);
+                cancelBtn.addEventListener('click', onCancel);
+            }
+
+            function downloadSelected() {
+                if (!window.galleryState) return;
+                const filenames = Array.from(window.galleryState.selected);
+                if (!filenames.length) return;
+                // trigger downloads for each selected image
+                filenames.forEach(fn => {
+                    const img = (window.galleryState.images || []).find(i => i.filename === fn);
+                    if (!img) return;
+                    const a = document.createElement('a');
+                    a.href = img.url;
+                    // ensure .jpg extension for download if missing
+                    let downloadName = fn;
+                    if (!/\.jpe?g$/i.test(downloadName)) downloadName = downloadName + '.jpg';
+                    a.download = downloadName;
+                    // append to DOM to make click work in some browsers
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                });
+            }
+
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const urlParams = new URLSearchParams(window.location.search);
+            const querySpecies = urlParams.get('species');
+            const queryDate = urlParams.get('date');
+            const serverSpecies = document.body.dataset.species || null;
+            const speciesName = querySpecies || serverSpecies;
+            
+            if (speciesName) renderGallery(speciesName, queryDate);
+
+            // bind sort and select buttons
+            const sortBtn = document.getElementById('sortBtn');
+            const selectBtn = document.getElementById('selectBtn');
+            if (sortBtn) {
+                sortBtn.addEventListener('click', () => {
+                    window.galleryState = window.galleryState || {};
+                    window.galleryState.sort = window.galleryState.sort === 'asc' ? 'desc' : 'asc';
+                    sortBtn.setAttribute('aria-pressed', window.galleryState.sort === 'asc');
+                    renderImagesFromState();
+                });
+            }
+            if (selectBtn) {
+                selectBtn.addEventListener('click', () => {
+                    window.galleryState = window.galleryState || { selected: new Set() };
+                    toggleSelectionMode(!window.galleryState.selectionMode);
+                });
+            }
+        });
+
+        function toggleSelectionMode(enable) {
+            window.galleryState = window.galleryState || {};
+            window.galleryState.selectionMode = !!enable;
+            if (!window.galleryState.selected) window.galleryState.selected = new Set();
+            // when disabling, clear selection
+            if (!window.galleryState.selectionMode) {
+                window.galleryState.selected.clear();
+            }
+            // re-render so overlays appear/disappear
+            renderImagesFromState();
+            updateSelectionUI();
+            const selectBtn = document.getElementById('selectBtn');
+            if (selectBtn) selectBtn.setAttribute('aria-pressed', !!window.galleryState.selectionMode);
+    }
+    </script>
+</body>
+</html>

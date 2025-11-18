@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up - Bird Detection App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: url('{{ url_for("static", filename="images/background.png") }}') center/cover no-repeat fixed;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: -1;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            z-index: 10;
+        }
+
+        .profile-icon {
+            width: 80px;
+            height: 80px;
+            background: white;
+            border-radius: 50%;
+            margin: 0 auto 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            border: 3px solid #667eea;
+        }
+
+        .profile-icon::before {
+            content: '👤';
+            font-size: 40px;
+            filter: hue-rotate(250deg) brightness(0.8);
+        }
+
+        form {
+            background: white;
+            border-radius: 15px;
+            padding: 45px 40px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.4);
+        }
+
+        .info-box {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.08) 0%, rgba(102, 126, 234, 0.05) 100%);
+            border-left: 4px solid #667eea;
+            padding: 14px 16px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            font-size: 13px;
+            color: #444;
+            line-height: 1.7;
+            font-weight: 500;
+        }
+
+        .info-box::before {
+            content: '✓ ';
+            color: #667eea;
+            font-weight: 700;
+            margin-right: 2px;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        input[type="text"],
+        input[type="email"],
+        input[type="password"] {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            background: #f8f9fa;
+            color: #333;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        input[type="text"]:focus,
+        input[type="email"]:focus,
+        input[type="password"]:focus {
+            outline: none;
+            background: white;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        input::placeholder {
+            color: #999;
+            font-weight: 400;
+        }
+
+        .helper-text {
+            color: #888;
+            margin-top: 6px;
+            display: block;
+            font-size: 12px;
+            font-weight: 400;
+        }
+
+        .password-strength {
+            margin-top: 7px;
+            height: 4px;
+            background: #e0e0e0;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .password-strength-bar {
+            height: 100%;
+            width: 0%;
+            background: #ff6b6b;
+            transition: all 0.3s ease;
+        }
+
+        .password-strength.medium .password-strength-bar {
+            width: 66%;
+            background: #ffa94d;
+        }
+
+        .password-strength.strong .password-strength-bar {
+            width: 100%;
+            background: #51cf66;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #0066ff 0%, #0052cc 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-top: 12px;
+            box-shadow: 0 6px 20px rgba(0, 102, 255, 0.3);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 102, 255, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .signup-link {
+            text-align: center;
+            margin-top: 24px;
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.85);
+        }
+
+        .signup-link a {
+            color: #00a3ff;
+            text-decoration: none;
+            font-weight: 600;
+            transition: color 0.3s ease;
+        }
+
+        .signup-link a:hover {
+            color: #00d4ff;
+            text-decoration: underline;
+        }
+
+        .flash {
+            margin: 0 0 25px 0;
+            padding: 14px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            border-left: 4px solid;
+            font-weight: 500;
+        }
+
+        .flash.danger {
+            background: #ffe0e0;
+            color: #c92a2a;
+            border-color: #c92a2a;
+        }
+
+        .flash.success {
+            background: #d3f9d8;
+            color: #2f9e44;
+            border-color: #2f9e44;
+        }
+
+        @media (max-width: 480px) {
+            form {
+                padding: 35px 25px;
+            }
+
+            .profile-icon {
+                width: 70px;
+                height: 70px;
+                margin-bottom: 25px;
+            }
+
+            .profile-icon::before {
+                font-size: 34px;
+            }
+
+            .form-group {
+                margin-bottom: 16px;
+            }
+
+            input[type="text"],
+            input[type="email"],
+            input[type="password"] {
+                padding: 12px 14px;
+                font-size: 13px;
+            }
+
+            button {
+                padding: 13px;
+                font-size: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="profile-icon"></div>
+        
+        <form method="POST" id="signupForm">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                {% for category, message in messages %}
+                  <div class="flash {{ category }}">{{ message }}</div>
+                {% endfor %}
+              {% endif %}
+            {% endwith %}
+
+            <div class="info-box">
+                Receive OTP code via email to verify<br>
+                ✓ Password must be at least 6 characters
+            </div>
+
+            <div class="form-group">
+                <input type="text" name="username" placeholder="Create Username" required>
+            </div>
+
+            <div class="form-group">
+                <input type="email" name="email" placeholder="Enter Email Address" required>
+                <span class="helper-text">✓ Verification code will be sent here</span>
+            </div>
+
+            <div class="form-group">
+                <input type="password" id="password" name="password" placeholder="Create Password" required>
+                <div class="password-strength" id="strengthMeter">
+                    <div class="password-strength-bar"></div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <input type="password" name="confirm_password" placeholder="Confirm Password" required>
+            </div>
+
+            <button type="submit">Sign Up</button>
+        </form>
+
+        <p class="signup-link">Already have an account? <a href="{{ url_for('login') }}">Login</a></p>
+    </div>
+
+    <script>
+        const passwordInput = document.getElementById('password');
+        const strengthMeter = document.getElementById('strengthMeter');
+
+        passwordInput.addEventListener('input', function() {
+            const password = this.value;
+            strengthMeter.className = 'password-strength';
+
+            if (password.length >= 6) {
+                if (password.length >= 10 && /[A-Z]/.test(password) && /[0-9]/.test(password)) {
+                    strengthMeter.classList.add('strong');
+                } else if (password.length >= 8) {
+                    strengthMeter.classList.add('medium');
+                }
+            }
+        });
+
+        document.getElementById('signupForm').addEventListener('submit', function(e) {
+            const password = document.getElementById('password').value;
+            const confirm = document.querySelector('input[name="confirm_password"]').value;
+
+            if (password !== confirm) {
+                e.preventDefault();
+                alert('Passwords do not match!');
+            }
+        });
+    </script>
+</body>
+</html>

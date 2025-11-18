@@ -1,0 +1,96 @@
+.detection-summary {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 20px;
+  height: auto;
+  min-height: 400px;
+  overflow-y: auto;
+  border-radius: 8px;
+  box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  color: white;
+}
+
+.summary-box {
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 15px;
+  margin-bottom: 15px;
+  border-radius: 8px;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.chart-box {
+  margin-bottom: 20px;
+}
+
+.chart-box h3 {
+  margin-bottom: 15px;
+  font-size: 1.2rem;
+  color: #2c3e50;
+}
+
+.bar-chart {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.bar-chart li {
+  margin-bottom: 12px;
+}
+
+.bar-chart span {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 6px;
+  color: #34495e;
+}
+
+.bar-chart div {
+  height: 12px;
+  background-color: #3498db;
+  border-radius: 6px;
+  transition: width 0.3s ease;
+}
+
+/* Responsive Styles */
+@media screen and (max-width: 768px) {
+  .detection-summary {
+    padding: 15px;
+    margin: 10px;
+    min-height: 300px;
+  }
+
+  .summary-box {
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+
+  .chart-box h3 {
+    font-size: 1.1rem;
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .detection-summary {
+    padding: 10px;
+    margin: 5px;
+  }
+
+  .summary-box {
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+
+  .bar-chart span {
+    font-size: 13px;
+  }
+
+  .bar-chart div {
+    height: 10px;
+  }
+}

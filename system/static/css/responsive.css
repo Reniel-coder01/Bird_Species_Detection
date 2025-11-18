@@ -1,0 +1,85 @@
+/* Base responsive styles */
+:root {
+  --sidebar-width: 220px;
+  --sidebar-collapsed-width: 60px;
+  --background-color: #f5f6fa;
+}
+
+html {
+  height: 100%;
+  width: 100%;
+}
+
+body {
+  min-height: 100%;
+  width: 100%;
+  overflow-x: hidden;
+  background-attachment: fixed;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Make images responsive */
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* General responsive container */
+.container {
+  width: 100%;
+  padding: 15px;
+  margin: 0 auto;
+}
+
+/* Responsive tables */
+table {
+  width: 100%;
+  overflow-x: auto;
+  display: block;
+}
+
+/* Responsive grid */
+.grid {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+}
+
+/* Mobile Navigation - keep sidebar fixed (non-responsive) */
+@media screen and (max-width: 768px) {
+  /* Keep the sidebar visible and fixed on small screens to match non-responsive requirement */
+  .sidebar {
+    transform: none !important;
+    position: fixed;
+    z-index: 1000;
+    width: var(--sidebar-width);
+  }
+
+  .sidebar.active {
+    transform: none !important;
+  }
+
+  .main {
+    margin-left: var(--sidebar-width) !important;
+    width: calc(100% - var(--sidebar-width)) !important;
+  }
+
+  .mobile-menu-btn {
+    display: none !important;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Small screens */
+@media screen and (max-width: 480px) {
+  .container {
+    padding: 10px;
+  }
+
+  button {
+    width: 100%;
+  }
+}

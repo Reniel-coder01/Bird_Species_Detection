@@ -1,0 +1,73 @@
+<div class="detection-page">
+    <h2>Live Bird Detection</h2>
+    <div class="camera-controls">
+        <button class="control-btn start" onclick="startDetection()">
+            <i class="fas fa-play"></i> Start Detection
+        </button>
+        <button class="control-btn stop" onclick="stopDetection()">
+            <i class="fas fa-stop"></i> Stop
+        </button>
+    </div>
+    <div class="detection-status">
+        <span id="status">Ready to start detection...</span>
+    </div>
+</div>
+
+<style>
+.detection-page {
+    padding: 20px;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.camera-controls {
+    margin: 20px 0;
+    display: flex;
+    gap: 10px;
+}
+
+.control-btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.control-btn.start {
+    background-color: #27ae60;
+    color: white;
+}
+
+.control-btn.stop {
+    background-color: #e74c3c;
+    color: white;
+}
+
+.control-btn:hover {
+    opacity: 0.9;
+}
+
+.detection-status {
+    margin-top: 20px;
+    padding: 10px;
+    background: #f8f9fa;
+    border-radius: 4px;
+}
+</style>
+
+<script>
+function startDetection() {
+    document.getElementById('status').textContent = 'Detection in progress...';
+    // Add your detection logic here
+}
+
+function stopDetection() {
+    document.getElementById('status').textContent = 'Detection stopped';
+    // Add your stop logic here
+}
+</script>

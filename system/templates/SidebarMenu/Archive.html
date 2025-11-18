@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Archive</title>
+    <!-- Font Awesome CDN removed to avoid tracking/CORS issues in local deployments. Add a local copy at static/fontawesome/ if icons are required. -->
+    <style>
+        body { font-family: Arial, Helvetica, sans-serif; margin:0; padding:0; color:#f3f4f6; background:linear-gradient(180deg,#0b1220 0%,#15202b 100%); }
+        h1,h2 { color: #e6eef6; margin:0 0 12px 0 }
+        .archive-table { width:100%; border-collapse:collapse; background: rgba(255,255,255,0.03); margin-bottom:18px; table-layout:auto; }
+        .archive-table th { background: rgba(30, 41, 59, 0.8); padding:14px 12px; border-bottom:2px solid rgba(255,255,255,0.1); color:#e6eef6; font-weight:600; text-align:left; }
+        .archive-table td { padding:14px 12px; border-bottom:1px solid rgba(255,255,255,0.05); color:#dbe8f5; overflow:visible; vertical-align:middle; }
+        .archive-table tbody tr:hover { background: rgba(255,255,255,0.02); }
+        .no-data { color:#9aa6b2; padding:12px 0 }
+
+        /* Table columns */
+        .col-no { width:60px; text-align:center; }
+        .col-species { width:220px; }
+        .col-description { flex:1; min-width:250px; }
+        .col-images { width:70px; text-align:center; vertical-align:middle; }
+        .col-action { width:150px; text-align:center; vertical-align:middle; }
+
+        /* Species tag */
+        .species-tag { display:block; background:#16232b; color:#9fd3b9; padding:8px 12px; border-radius:6px; font-size:14px; font-weight:600; white-space:normal; word-wrap:break-word; width:100%; box-sizing:border-box; }
+        
+        /* Image thumbnail in table */
+        .table-image { height:60px; width:60px; object-fit:cover; border-radius:4px; margin:0 4px; }
+        .images-container { display:flex; gap:2px; justify-content:center; flex-wrap:wrap; }
+
+        /* Description details */
+        .desc-filename { color:#dbe8f5; font-weight:500; margin-bottom:4px; font-size:12px; word-break:break-word; }
+        .desc-datetime { color:#9aa6b2; font-size:12px; margin-bottom:4px; font-weight:500; }
+        .desc-location { color:#7ea6d8; font-size:12px; display:flex; align-items:center; gap:4px; }
+
+        /* Action buttons */
+        .btn { padding:6px 8px; border-radius:6px; border:0; cursor:pointer; font-weight:600; font-size:11px; display:block; width:100%; margin:3px 0; white-space:nowrap; box-sizing:border-box; }
+        .btn.restore { background:#1f8a57; color:white }
+        .btn.restore:hover { background:#2a9f6f; }
+        .btn.delete { background:#d23b4a; color:white }
+        .btn.delete:hover { background:#e84856; }
+        .small-muted { color:#9aa6b2; font-size:12px }
+    /* Image viewer modal (copied/minified from gallery_view styles) */
+    .image-viewer { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.85); z-index: 10000; padding: 30px; }
+    .image-viewer.active { display: flex; }
+    .viewer-frame { position: relative; max-width: 96%; max-height: 96%; display:flex; align-items:center; justify-content:center; }
+    .viewer-img { max-width: 100%; max-height: 100%; border-radius:8px; box-shadow: 0 8px 36px rgba(0,0,0,0.6); }
+    .viewer-control { position: fixed; top: 50%; transform: translateY(-50%); background: linear-gradient(180deg,#0b6cff 0%,#0056b3 100%); color: #fff; border: none; width: 46px; height: 46px; border-radius: 8px; display:flex; align-items:center; justify-content:center; cursor: pointer; font-size: 20px; z-index:10001; }
+    .viewer-control.prev { left: 18px; }
+    .viewer-control.next { right: 18px; }
+    .viewer-close { position: fixed; top: 18px; right: 18px; width:44px; height:44px; border-radius:10px; background: linear-gradient(180deg,#ff6b6b 0%,#c92a2a 100%); display:flex; align-items:center; justify-content:center; cursor:pointer; color:#fff; z-index:10002; }
+    </style>
+</head>
+<body>
+    <script>
+        // Format timestamp with confidence: adds confidence percentage to timestamp
+        function formatTimestampWithConfidence(timestamp, confidence) {
+            try {
+                if (!timestamp) return 'N/A';
+                
+                // Timestamp is already formatted by backend like "Nov 8, 2025 — 8:56 PM"
+                // Just add the confidence percentage
+                if (confidence !== null && confidence !== undefined) {
+                    const confValue = typeof confidence === 'string' ? parseFloat(confidence) : confidence;
+                    if (!isNaN(confValue)) {
+                        return timestamp + ` (${Math.round(confValue * 100)}%)`;
+                    }
+                }
+                return timestamp;
+            } catch (e) {
+                console.error('formatTimestampWithConfidence error:', e);
+                return 'N/A';
+            }
+        }
+    </script>
+    
+        <h2 style="margin-top:20px">Archived Images</h2>
+        {% if archived_images and archived_images|length > 0 %}
+        <p class="small-muted">Found {{ archived_images|length }} archived image(s)</p>
+        <table class="archive-table">
+            <thead>
+                <tr>
+                    <th class="col-no">NO.</th>
+                    <th class="col-species">Species</th>
+                    <th class="col-description">Description</th>
+                    <th class="col-images">Images</th>
+                    <th class="col-action">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for img in archived_images %}
+                <tr>
+                    <td class="col-no">{{ loop.index }}</td>
+                    <td class="col-species">
+                        <span class="species-tag">{{ (img.species or '')|replace('_',' ') }}</span>
+                    </td>
+                    <td class="col-description">
+                        <div class="desc-filename">{{ img.filename }}</div>
+                        <div class="desc-datetime" data-timestamp="{{ img.timestamp }}" data-confidence="{{ img.confidence or 0 }}">
+                            {% if img.timestamp %}
+                                {{ img.timestamp }}
+                                {% if img.confidence %}({{ (img.confidence * 100) | round | int }}%){% endif %}
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </div>
+                        <div class="desc-location">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <span>{% if img.gps_location %}{{ img.gps_location }}{% else %}Unavailable Location{% endif %}</span>
+                        </div>
+                    </td>
+                    <td class="col-images">
+                        <div class="images-container">
+                                    <img src="{{ url_for('static', filename=img.image_path) }}" alt="{{ img.filename }}" class="table-image js-thumb" data-filename="{{ img.filename|e }}" data-src="{{ url_for('static', filename=img.image_path) }}" onerror="this.style.opacity=0.4" />
+                        </div>
+                    </td>
+                    <td class="col-action">
+                        <button class="btn restore js-restore" data-species="{{ (img.species or '')|e }}" data-filename="{{ img.filename|e }}"><i class="fas fa-undo"></i> Restore</button>
+                        <button class="btn delete js-delete" data-species="{{ (img.species or '')|e }}" data-filename="{{ img.filename|e }}"><i class="fas fa-trash"></i> Delete</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="no-data">No archived images found.</p>
+        {% endif %}
+
+    <script>
+    async function restoreSpecies(id) {
+        if (!id) return;
+        if (!confirm('Restore species?')) return;
+        try {
+            const res = await fetch(`/restore-species/${id}`, { method:'POST' });
+            const j = await res.json(); if (j.success) location.reload(); else alert(j.error||'Failed');
+        } catch(e){ console.error(e); alert('Error restoring species') }
+    }
+
+    async function deleteSpeciesPermanently(id) {
+        if (!id) return; if (!confirm('Delete species permanently?')) return;
+        try { const res = await fetch(`/delete-species-permanent/${id}`, { method:'DELETE' }); const j=await res.json(); if (j.success) location.reload(); else alert(j.error||'Failed'); } catch(e){console.error(e);alert('Error')}
+    }
+
+    async function restoreImage(species, filename) {
+        if (!species || !filename) {
+            console.error('Missing species or filename');
+            alert('Error: Missing species or filename');
+            return;
+        }
+        
+        if (!confirm('Are you sure you want to restore this image?\n\nIt will be moved back to the main gallery.')) {
+            return;
+        }
+        
+        try {
+            console.log('Restoring image:', { species, filename });
+            const res = await fetch('/api/restore-image', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ species, filename })
+            });
+            
+            const json = await res.json();
+            console.log('Restore response:', json);
+            
+            if (json.success) {
+                alert('✓ Image restored successfully!\n\nThe image has been moved back to the main gallery.');
+                location.reload();
+            } else {
+                alert('✗ Error: ' + (json.error || 'Failed to restore image'));
+            }
+        } catch (error) {
+            console.error('Restore error:', error);
+            alert('✗ Error: ' + error.message);
+        }
+    }
+
+    async function deleteArchivedImage(species, filename) {
+        if (!species || !filename) {
+            console.error('Missing species or filename');
+            alert('Error: Missing species or filename');
+            return;
+        }
+        
+        if (!confirm('⚠️ WARNING: Delete this image permanently?\n\nThis action CANNOT be undone.')) {
+            return;
+        }
+        
+        try {
+            console.log('Deleting image:', { species, filename });
+            const res = await fetch('/api/delete-archived-image', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ species, filename })
+            });
+            
+            const json = await res.json();
+            console.log('Delete response:', json);
+            
+            if (json.success) {
+                // Find and remove the table row for this image
+                const button = document.querySelector(`[data-filename="${filename}"]`);
+                if (button) {
+                    const row = button.closest('tr');
+                    if (row) {
+                        row.style.opacity = '0.5';
+                        row.style.backgroundColor = 'rgba(210, 59, 74, 0.1)';
+                    }
+                }
+                
+                alert('✓ Image deleted successfully!');
+                
+                // Check if there are any images left in the table
+                setTimeout(() => {
+                    const remainingRows = document.querySelectorAll('.archive-table tbody tr');
+                    if (remainingRows.length === 0) {
+                        location.reload();
+                    }
+                }, 300);
+            } else {
+                alert('✗ Error: ' + (json.error || 'Failed to delete image'));
+            }
+        } catch (error) {
+            console.error('Delete error:', error);
+            alert('✗ Error: ' + error.message);
+        }
+    }
+    
+    // Format all timestamps after page loads
+    document.addEventListener('DOMContentLoaded', function() {
+        const dateTimeElements = document.querySelectorAll('.desc-datetime');
+        console.log('Found', dateTimeElements.length, '.desc-datetime elements');
+        dateTimeElements.forEach((el, idx) => {
+            const timestamp = el.dataset.timestamp;
+            const confidence = el.dataset.confidence;
+            console.log(`[${idx}] timestamp="${timestamp}", confidence="${confidence}"`);
+            if (timestamp) {
+                const formatted = formatTimestampWithConfidence(timestamp, parseFloat(confidence));
+                console.log(`  → formatted to: "${formatted}"`);
+                el.textContent = formatted;
+            }
+        });
+        // Wire thumbnail clicks to open viewer
+        document.querySelectorAll('.js-thumb').forEach(img => {
+            img.style.cursor = 'zoom-in';
+            img.addEventListener('click', (e) => {
+                const src = img.dataset.src;
+                openImageViewer(src, img.alt);
+            });
+        });
+    });
+    
+    // Delegated handlers for restore/delete buttons to avoid inline JS with template tags
+    document.addEventListener('click', function(e) {
+        const restoreBtn = e.target.closest && e.target.closest('.js-restore');
+        if (restoreBtn) {
+            e.preventDefault();
+            e.stopPropagation();
+            const species = restoreBtn.getAttribute('data-species') || '';
+            const filename = restoreBtn.getAttribute('data-filename') || '';
+            console.log('Restore clicked:', { species, filename });
+            if (species && filename) {
+                restoreImage(species, filename);
+            }
+            return;
+        }
+        
+        const delBtn = e.target.closest && e.target.closest('.js-delete');
+        if (delBtn) {
+            e.preventDefault();
+            e.stopPropagation();
+            const species = delBtn.getAttribute('data-species') || '';
+            const filename = delBtn.getAttribute('data-filename') || '';
+            console.log('Delete clicked:', { species, filename });
+            if (species && filename) {
+                deleteArchivedImage(species, filename);
+            }
+            return;
+        }
+    });
+    
+    // Image viewer functions
+    function openImageViewer(src, alt) {
+        let viewer = document.getElementById('archiveImageViewer');
+        if (!viewer) {
+            viewer = document.createElement('div');
+            viewer.id = 'archiveImageViewer';
+            viewer.className = 'image-viewer';
+            viewer.innerHTML = `
+                <div class="viewer-frame" role="dialog" aria-modal="true">
+                    <button class="viewer-close" id="viewerClose">✕</button>
+                    <button class="viewer-control prev" id="viewerPrev">‹</button>
+                    <img id="viewerImg" class="viewer-img" src="" alt="" />
+                    <button class="viewer-control next" id="viewerNext">›</button>
+                </div>`;
+            document.body.appendChild(viewer);
+            document.getElementById('viewerClose').addEventListener('click', closeArchiveViewer);
+            document.getElementById('viewerPrev').addEventListener('click', ()=>{});
+            document.getElementById('viewerNext').addEventListener('click', ()=>{});
+            viewer.addEventListener('click', (ev)=>{ if (ev.target === viewer) closeArchiveViewer(); });
+        }
+        const imgEl = document.getElementById('viewerImg');
+        imgEl.src = src;
+        imgEl.alt = alt || '';
+        viewer.classList.add('active');
+    }
+    function closeArchiveViewer() { const v = document.getElementById('archiveImageViewer'); if (v) v.classList.remove('active'); }
+    </script>
+</body>
+</html>

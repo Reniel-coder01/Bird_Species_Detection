@@ -1,0 +1,624 @@
+<!-- dashboard.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard</title>
+  <!-- Inline SVG favicon (small, crisp) to restore missing browser icon -->
+  <link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%230b6cff'/><path d='M30 60c10-10 20-15 30-15 5 0 10 3 15 7 0 0-3 5-9 7-7 3-18 4-26 1-6-2-13-5-10-0z' fill='%23fff'/></svg>">
+  <!-- Font Awesome CDN removed to avoid CORS/tracking issues; use local icons or add a local copy under static/fontawesome/ if needed -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/detection_summary.css') }}">
+  <style>
+    /* Theme Variables */
+    :root {
+      --bg-primary: rgba(28,43,58,0.56);
+      --bg-secondary: rgba(39,60,79,0.56);
+      --text-primary: #fff;
+      --sidebar-bg: rgba(28,43,58,0.95);
+      --content-bg: rgba(255,255,255,0.03);
+      --content-text: #111;
+    }
+
+    /* Dark Theme */
+    html.theme-dark {
+      --bg-primary: #1a1a1a;
+      --bg-secondary: #2a2a2a;
+      --text-primary: #e0e0e0;
+      --sidebar-bg: #1a1a1a;
+      --content-bg: #1f1f1f;
+      --content-text: #e0e0e0;
+    }
+
+    /* Black & White Theme */
+    html.theme-bw {
+      --bg-primary: #000;
+      --bg-secondary: #000;
+      --text-primary: #fff;
+      --sidebar-bg: #1a1a1a;
+      --content-bg: #fff;
+      --content-text: #000;
+    }
+
+    /* Base CSS */
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{
+      /* Background image with a subtle dark overlay to preserve contrast */
+      background:
+        linear-gradient(var(--bg-primary), var(--bg-secondary)),
+        url("{{ url_for('static', filename='images/background.png') }}");
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      color: var(--text-primary);
+      font-family: Arial, sans-serif;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    /* B&W Theme - Remove background image */
+    html.theme-bw body {
+      background: linear-gradient(var(--bg-primary), var(--bg-secondary));
+    }
+    .wrapper{display:flex;flex-direction:column;min-height:100vh;padding-top:60px}
+    
+    /* Sidebar and Main content */
+  .sidebar{
+    width: 220px;
+    background: var(--sidebar-bg);
+    position: fixed;
+    left: 0;
+    top: 0;
+    height: 100vh;
+    border-right: 1px solid rgba(255,255,255,0.06);
+    padding: 20px;
+    overflow: visible; /* allow toggle button to sit outside the sidebar */
+    transition: all 0.3s ease;
+    z-index: 100; /* lower than toggle so toggle can float above */
+  }
+    
+  .main{
+    margin-left: 220px;
+    width: calc(100% - 220px);
+    min-height: 100vh;
+    padding: 20px;
+    color: var(--content-text);
+    overflow-y: auto;
+    background: var(--content-bg);
+    transition: all 0.3s ease;
+    box-sizing: border-box;
+    max-width: 1200px;
+    margin-right: auto;
+  }
+
+  /* Make inner cards and media responsive */
+  .detection-summary, .card, .container-fluid {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .detection-summary .camera-feed, .detection-summary iframe, .detection-summary video, .detection-summary img {
+    width: 100% !important;
+    height: auto !important;
+    display: block;
+  }
+
+    /* Mobile layout */
+  @media screen and (max-width: 900px) {
+    .wrapper {
+      flex-direction: column;
+    }
+
+    /* Bottom pinned sidebar */
+    .sidebar {
+      position: fixed !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      top: auto !important;
+      width: 100% !important;
+      height: 64px; /* slightly larger for touch targets */
+      padding: 0 !important;
+      display: flex !important;
+      align-items: center !important;
+      border-right: none !important;
+      border-top: 1px solid rgba(255,255,255,0.1) !important;
+      overflow-x: auto !important;
+      overflow-y: hidden !important;
+      z-index: 1000; /* make sure nav sits above content */
+      background: rgba(28,43,58,0.98) !important;
+    }
+
+    /* Ensure main content has safe bottom spacing so the fixed footer nav
+       doesn't cover controls placed near the bottom of the page or cards. */
+    .main {
+      margin-left: 0;
+      width: 100%;
+      padding: 12px;
+      padding-bottom: 120px; /* ensure enough space for bottom nav and controls */
+      box-sizing: border-box;
+    }
+
+    #sidebarTitle {
+      display: none;
+    }
+
+    .nav-links {
+      display: flex;
+      width: 100%;
+      padding: 0 8px;
+      justify-content: space-around;
+      gap: 6px;
+    }
+
+    .nav-links a {
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 6px 8px;
+      margin: 0;
+      min-width: 56px;
+    }
+
+    .nav-links a i {
+      margin: 0 0 4px 0;
+      font-size: 20px;
+    }
+
+    .nav-links a span {
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    #toggleBtn {
+      display: none;
+    }
+  }
+
+    /* Basic styles */
+    #sidebarTitle{text-align:center;margin-bottom:16px;font-size:1.1rem}
+    .nav-links a{display:flex;align-items:center;padding:10px 8px;color:#fff;text-decoration:none;border-radius:6px;margin-bottom:6px}
+    .nav-links a:hover{background:rgba(255,255,255,0.04)}
+  /* card-like containers: use a light background and dark text for readability */
+  .detection-summary{
+    background: rgba(255,255,255,0.96);
+    border-radius: 8px;
+    padding: 12px;
+    color: #111;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+  }
+  /* Collapsible sidebar styles */
+  /* Place toggle button vertically centered and at the right edge of the sidebar */
+  #toggleBtn{
+    position: absolute;
+    right: -18px; /* hang slightly outside the sidebar toward the main area */
+    top: 50%;
+    transform: translateY(-50%);
+    background: #0b6cff;
+    border: none;
+    color: #fff;
+    font-size: 18px;
+    cursor: pointer;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    z-index: 1201; /* ensure toggle sits above everything */
+    pointer-events: auto;
+  }
+  .sidebar.collapsed{width:60px}
+  .sidebar.collapsed #toggleBtn{ right: -18px; }
+  .sidebar.collapsed #sidebarTitle{opacity:0;pointer-events:none;height:0;margin:0;padding:0}
+  .sidebar.collapsed .nav-links a span{display:none}
+  .main{transition:margin-left 0.25s ease,width 0.25s ease}
+  .sidebar.collapsed ~ .main { margin-left: 60px; width: calc(100% - 60px); }
+  /* when sidebar is collapsed, main reduces left margin */
+  </style>
+
+  <!-- Ensure toggle is hidden on mobile (keeps rule strong so later styles don't override) -->
+  <style>
+    @media screen and (max-width: 900px) {
+      #toggleBtn{ display: none !important; pointer-events: none !important; }
+      .sidebar { overflow: visible !important; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrapper" id="wrapper">
+    {% include 'Navigator.html' %}
+    <div class="main">
+        {% include 'SidebarMenu/Detection.html' %}
+    </div>
+  </div>
+<script>
+// Generic loader: fetches partial HTML and inserts into .main
+async function loadPage(path, callback) {
+  const container = document.querySelector('.main');
+  try {
+    // Show loading state
+    container.innerHTML = '<div class="loading">Loading...</div>';
+    
+    const res = await fetch(path);
+    if (res.redirected) {
+      // Handle redirect to login page
+      window.location.href = res.url;
+      return;
+    }
+    
+    if (!res.ok) {
+      throw new Error(`HTTP error! status: ${res.status}`);
+    }
+    
+    const html = await res.text();
+    container.innerHTML = html;
+
+    // Execute any inline scripts from the loaded HTML
+    // Execute any inline scripts from the loaded HTML by replacing them
+    // inside the actual container so they execute in the current page context.
+    // This fixes functions not being defined when content is loaded dynamically.
+    const containerScripts = container.querySelectorAll('script');
+    for (const oldScript of containerScripts) {
+      try {
+        const newScript = document.createElement('script');
+        // If the script has a src attribute, preserve it (external script)
+        if (oldScript.src) {
+          Array.from(oldScript.attributes).forEach(attr => {
+            newScript.setAttribute(attr.name, attr.value);
+          });
+          // Copy src explicitly to ensure browser fetches it and preserve execution order
+          newScript.src = oldScript.src;
+          newScript.async = false;
+        } else {
+          // For inline scripts, wrap in an IIFE to isolate declarations and
+          // avoid top-level identifier redeclaration errors when the same
+          // partial is loaded multiple times.
+          // Note: this keeps initialization behavior but prevents leaking
+          // top-level declarations to the global scope.
+          newScript.textContent = `(function(){\n${oldScript.textContent}\n})();`;
+        }
+        // Replace the script node in the container so the new script executes
+        oldScript.parentNode.replaceChild(newScript, oldScript);
+      } catch (e) {
+        console.warn('Failed to replace script during dynamic load:', e);
+      }
+    }
+    
+    // Call callback after scripts are loaded with a delay to ensure they've executed
+    if (callback && typeof callback === 'function') {
+      setTimeout(() => {
+        console.log('Executing callback, window.availableDates:', window.availableDates);
+        callback();
+      }, 200);
+    }
+  } catch (err) {
+    console.error('Error loading page', path, err);
+    container.innerHTML = `
+      <div class="error-message">
+        <i class="fas fa-exclamation-circle"></i>
+        <p>Failed to load page. Please try again.</p>
+        <button onclick="loadPage('${path}')">Retry</button>
+      </div>
+    `;
+  }
+}
+
+// Add styles for loading and error states
+const style = document.createElement('style');
+style.textContent = `
+  .loading {
+    text-align: center;
+    padding: 20px;
+    color: #666;
+  }
+  
+  .error-message {
+    text-align: center;
+    padding: 20px;
+    color: #dc3545;
+  }
+  
+  .error-message i {
+    font-size: 24px;
+    margin-bottom: 10px;
+  }
+  
+  .error-message button {
+    margin-top: 10px;
+    padding: 8px 16px;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  
+  .error-message button:hover {
+    background-color: #0056b3;
+  }
+`;
+
+// System Info UI and helpers removed.
+
+function loadStartDetection() { loadPage('/detection'); }
+function loadReports() { loadPage('/reports'); }
+function loadMonthlyStats() { loadPage('/monthly-stats'); }
+function loadSpeciesFolder() { loadPage('/species-folder', window.initFolderInteractions); }
+function loadArchive() { loadPage('/archive'); }
+
+// Auto-open a specific section when dashboard is loaded with ?open=<section>
+// Global function for species filter (works with dynamically loaded content)
+window.handleSpeciesFilterChange = function(selectElement) {
+    const selectedValue = selectElement.value;
+    if (!selectedValue) return;
+    
+    // Navigate to gallery view with the selected species
+    window.location.href = "/gallery_view?species=" + encodeURIComponent(selectedValue);
+};
+
+// Global function for card clicks
+window.handleCardClick = function(speciesName) {
+    if (!speciesName) return;
+    window.location.href = "/gallery_view?species=" + encodeURIComponent(speciesName);
+};
+
+// Global functions for species folder filters
+window.handleSpeciesSelect = function() {
+    const speciesSelect = document.getElementById('speciesFilter');
+    const selectedValue = speciesSelect.value;
+    
+    if (!selectedValue) {
+        // Show all cards
+        document.querySelectorAll('.species-card').forEach(card => {
+            card.style.display = '';
+        });
+        const btn = document.getElementById('viewGalleryBtn');
+        if (btn) btn.style.display = 'none';
+    } else {
+        // Hide cards that don't match
+        document.querySelectorAll('.species-card').forEach(card => {
+            const cardSpecies = card.getAttribute('data-species');
+            if (cardSpecies === selectedValue) {
+                card.style.display = '';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+        // Show the View Gallery button
+        const btn = document.getElementById('viewGalleryBtn');
+        if (btn) btn.style.display = 'flex';
+    }
+};
+
+window.handleYearChange = function() {
+    populateMonthFilter();
+    populateDayFilter();
+};
+
+window.handleMonthChange = function() {
+    populateDayFilter();
+};
+
+window.handleDateFilterChange = function() {
+    const yearSelect = document.getElementById('yearFilter');
+    const monthSelect = document.getElementById('monthFilter');
+    const daySelect = document.getElementById('dayFilter');
+    
+    console.log('Date filter changed:', {
+        year: yearSelect ? yearSelect.value : 'N/A',
+        month: monthSelect ? monthSelect.value : 'N/A',
+        day: daySelect ? daySelect.value : 'N/A'
+    });
+};
+
+window.navigateToGallery = function() {
+    const speciesSelect = document.getElementById('speciesFilter');
+    const yearSelect = document.getElementById('yearFilter');
+    const monthSelect = document.getElementById('monthFilter');
+    const daySelect = document.getElementById('dayFilter');
+    
+    if (!speciesSelect) return;
+    
+    const species = speciesSelect.value;
+    if (!species) {
+        alert('Please select a species');
+        return;
+    }
+    
+    let url = "/gallery_view?species=" + encodeURIComponent(species);
+    
+    // Add date parameters if selected
+    if (yearSelect && yearSelect.value && monthSelect && monthSelect.value && daySelect && daySelect.value) {
+        const dateStr = `${yearSelect.value}-${monthSelect.value}-${daySelect.value}`;
+        url += "&date=" + encodeURIComponent(dateStr);
+    } else if (yearSelect && yearSelect.value && monthSelect && monthSelect.value) {
+        const dateStr = `${yearSelect.value}-${monthSelect.value}`;
+        url += "&date=" + encodeURIComponent(dateStr);
+    } else if (yearSelect && yearSelect.value) {
+        url += "&year=" + encodeURIComponent(yearSelect.value);
+    }
+    
+    console.log('Navigating to:', url);
+    window.location.href = url;
+};
+
+// Helper functions for date filtering
+function populateYearFilter() {
+    console.log('populateYearFilter called');
+    console.log('window.availableDates:', window.availableDates);
+    
+    const yearSelect = document.getElementById('yearFilter');
+    console.log('yearSelect element:', yearSelect);
+    
+    if (!yearSelect || !window.availableDates) {
+        console.warn('yearSelect or availableDates not found');
+        return;
+    }
+    
+    // Keep the default option
+    const currentYear = yearSelect.value;
+    const options = yearSelect.querySelectorAll('option');
+    
+    // Remove all options except the first one
+    for (let i = options.length - 1; i > 0; i--) {
+        options[i].remove();
+    }
+    
+    // Add years sorted in descending order
+    const years = Array.from(window.availableDates.years).sort().reverse();
+    console.log('Years to populate:', years);
+    
+    years.forEach(year => {
+        const option = document.createElement('option');
+        option.value = year;
+        option.textContent = year;
+        yearSelect.appendChild(option);
+    });
+    
+    // Restore previous selection if it still exists
+    if (currentYear && Array.from(window.availableDates.years).includes(currentYear)) {
+        yearSelect.value = currentYear;
+    }
+    
+    console.log('Year filter populated with', years.length, 'years');
+}
+
+function populateMonthFilter() {
+    const yearSelect = document.getElementById('yearFilter');
+    const monthSelect = document.getElementById('monthFilter');
+    if (!monthSelect || !yearSelect) return;
+    
+    const selectedYear = yearSelect.value;
+    
+    // Keep the default option
+    const currentMonth = monthSelect.value;
+    const options = monthSelect.querySelectorAll('option');
+    
+    // Remove all options except the first one
+    for (let i = options.length - 1; i > 0; i--) {
+        options[i].remove();
+    }
+    
+    monthSelect.disabled = !selectedYear;
+    
+    if (selectedYear && window.availableDates) {
+        const months = window.availableDates.months.get(selectedYear);
+        if (months) {
+            const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
+                               'July', 'August', 'September', 'October', 'November', 'December'];
+            const sortedMonths = Array.from(months).sort();
+            
+            sortedMonths.forEach(month => {
+                const option = document.createElement('option');
+                option.value = month;
+                option.textContent = monthNames[parseInt(month) - 1] + ' (' + month + ')';
+                monthSelect.appendChild(option);
+            });
+        }
+    }
+    
+    // Reset month selection
+    monthSelect.value = '';
+    
+    // Reset day filter when year changes
+    const daySelect = document.getElementById('dayFilter');
+    if (daySelect) {
+        daySelect.value = '';
+        populateDayFilter();
+    }
+}
+
+function populateDayFilter() {
+    const yearSelect = document.getElementById('yearFilter');
+    const monthSelect = document.getElementById('monthFilter');
+    const daySelect = document.getElementById('dayFilter');
+    if (!daySelect || !yearSelect || !monthSelect) return;
+    
+    const selectedYear = yearSelect.value;
+    const selectedMonth = monthSelect.value;
+    
+    // Keep the default option
+    const options = daySelect.querySelectorAll('option');
+    
+    // Remove all options except the first one
+    for (let i = options.length - 1; i > 0; i--) {
+        options[i].remove();
+    }
+    
+    daySelect.disabled = !selectedYear || !selectedMonth;
+    
+    if (selectedYear && selectedMonth && window.availableDates) {
+        const monthKey = `${selectedYear}-${selectedMonth}`;
+        const days = window.availableDates.days.get(monthKey);
+        if (days) {
+            const sortedDays = Array.from(days).sort((a, b) => parseInt(a) - parseInt(b));
+            
+            sortedDays.forEach(day => {
+                const option = document.createElement('option');
+                option.value = day;
+                option.textContent = day;
+                daySelect.appendChild(option);
+            });
+        }
+    }
+    
+    // Reset day selection when month changes
+    daySelect.value = '';
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const openParam = params.get('open');
+    if (openParam) {
+      // support both 'species-folder' and short 'folder'
+      if (openParam === 'species-folder' || openParam === 'folder') {
+        // call SPA loader to inject the fragment into .main (preserves layout)
+        loadSpeciesFolder();
+      } else if (openParam === 'detection') {
+        loadStartDetection();
+      } else if (openParam === 'reports') {
+        loadReports();
+      } else if (openParam === 'monthly-stats' || openParam === 'stats') {
+        loadMonthlyStats();
+      } else if (openParam === 'archive') {
+        loadArchive();
+      }
+
+      // Remove the query param to keep URL clean (no full navigation)
+      if (window.history && window.history.replaceState) {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('open');
+        window.history.replaceState({}, document.title, url.toString());
+      }
+    }
+  } catch (e) {
+    console.error('dashboard auto-open error', e);
+  }
+});
+</script>
+</script>
+
+<script>
+  // Sidebar collapse toggle (keeps layout fixed but allows compact sidebar)
+  document.addEventListener('DOMContentLoaded', () => {
+    const toggle = document.getElementById('toggleBtn');
+    const sidebar = document.querySelector('.sidebar');
+    const main = document.querySelector('.main');
+    if (!toggle || !sidebar || !main) return;
+
+    // initialize button symbol depending on collapsed state
+    toggle.innerHTML = sidebar.classList.contains('collapsed') ? '\u276F' : '\u276E';
+
+    toggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      sidebar.classList.toggle('collapsed');
+      // update button symbol
+      toggle.innerHTML = sidebar.classList.contains('collapsed') ? '\u276F' : '\u276E';
+    });
+  });
+</script>
+</body>
+</html>

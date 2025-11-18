@@ -1,0 +1,561 @@
+<div class="detection-page">
+    <h2>360° Bird Detection System</h2>
+    
+    <div class="camera-grid">
+        <!-- Camera 1 -->
+        <div class="camera-container">
+            <h3>Camera 1</h3>
+
+            <div class="camera-frame" id="camera1">
+                <div class="camera-toggle" onclick="toggleCamera('camera1')">
+                    <i class="fas fa-power-off"></i>
+                </div>
+                <div class="camera-placeholder">
+                    <i class="fas fa-camera fa-3x"></i>
+                    <p>Camera 1</p>
+                </div>
+                <img id="camera1-feed" style="display: none;" />
+            </div>
+            <div class="servo-controls">
+                <div class="servo-group">
+                    <label>Pan:</label>
+                    <div class="servo-slider-container">
+                        <button class="servo-btn" onclick="adjustServo('cam1-pan', -10)">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <input type="range" class="servo-slider" id="cam1-pan" min="0" max="180" value="90"
+                            oninput="updateServo('cam1-pan', this.value)">
+                        <button class="servo-btn" onclick="adjustServo('cam1-pan', 10)">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+                    <span class="servo-value" id="cam1-pan-value">90°</span>
+                </div>
+                <div class="servo-group">
+                    <label>Tilt:</label>
+                    <div class="servo-slider-container">
+                        <button class="servo-btn" onclick="adjustServo('cam1-tilt', -10)">
+                            <i class="fas fa-chevron-up"></i>
+                        </button>
+                        <input type="range" class="servo-slider" id="cam1-tilt" min="0" max="180" value="90"
+                            oninput="updateServo('cam1-tilt', this.value)">
+                        <button class="servo-btn" onclick="adjustServo('cam1-tilt', 10)">
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                    </div>
+                    <span class="servo-value" id="cam1-tilt-value">90°</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Camera 2 -->
+        <div class="camera-container">
+            <h3>Camera 2</h3>
+            <div class="camera-frame" id="camera2">
+                <div class="camera-toggle" onclick="toggleCamera('camera2')">
+                    <i class="fas fa-power-off"></i>
+                </div>
+                <div class="camera-placeholder">
+                    <i class="fas fa-camera fa-3x"></i>
+                    <p>Camera 2</p>
+                </div>
+                <img id="camera2-feed" style="display: none;" />
+            </div>
+        </div>
+    </div>
+
+    <div class="global-controls">
+        <div class="camera-mode-selector">
+            <label for="detection-mode">Pan/Tilt Control:</label>
+            <select id="detection-mode" onchange="updateDetectionMode(this.value)">
+                <option value="manual">Manual Control</option>
+                <option value="auto">Auto Detection</option>
+            </select>
+        </div>
+        <div class="control-group">
+            <button class="control-btn start" onclick="startDetection()">
+                <i class="fas fa-play"></i> Start Detection
+            </button>
+            <button class="control-btn stop" onclick="stopDetection()">
+                <i class="fas fa-stop"></i> Stop
+            </button>
+            <button class="control-btn reset" onclick="resetServos()">
+                <i class="fas fa-sync"></i> Reset Position
+            </button>
+        </div>
+        <div class="detection-status">
+            <span id="status">Ready to start detection...</span>
+        </div>
+    </div>
+</div>
+
+<style>
+.detection-page {
+    padding: 10px;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    max-height: calc(100vh - 20px);
+    overflow-y: auto;
+}
+
+.camera-mode-selector {
+    margin-bottom: 15px;
+    padding: 10px;
+    background: #f8f9fa;
+    border-radius: 4px;
+}
+
+.camera-mode-selector label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: bold;
+    color: #333;
+}
+
+.camera-mode-selector select {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    background-color: white;
+    font-size: 14px;
+    color: #333;
+    cursor: pointer;
+}
+
+.camera-mode-selector select:hover {
+    border-color: #007bff;
+}
+
+.camera-mode-selector select:focus {
+    outline: none;
+    border-color: #007bff;
+    box-shadow: 0 0 0 2px rgba(0,123,255,0.25);
+}
+
+.camera-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 15px;
+    margin-bottom: 15px;
+}
+
+.camera-container {
+    background: #f8f9fa;
+    padding: 10px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.camera-frame {
+    width: 100%;
+    aspect-ratio: 16/9;
+    background-color: #000;
+    margin-bottom: 15px;
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+}
+
+.camera-toggle {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 10;
+    background: rgba(0, 0, 0, 0.5);
+    color: white;
+    padding: 8px;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.camera-toggle:hover {
+    background: rgba(0, 0, 0, 0.8);
+}
+
+.camera-frame.disabled {
+    opacity: 0.5;
+}
+
+.camera-frame.disabled .camera-toggle {
+    color: #dc3545;
+}
+
+.camera-placeholder {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    color: #666;
+}
+
+.camera-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.servo-controls {
+    background: white;
+    padding: 15px;
+    border-radius: 4px;
+    margin-top: 15px;
+}
+
+.servo-group {
+    margin-bottom: 15px;
+}
+
+.servo-group:last-child {
+    margin-bottom: 0;
+}
+
+.servo-slider-container {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 10px 0;
+}
+
+.servo-slider {
+    flex: 1;
+    height: 10px;
+    -webkit-appearance: none;
+    appearance: none;
+    background: #ddd;
+    border-radius: 5px;
+    outline: none;
+}
+
+.servo-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    background: #007bff;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.servo-btn {
+    background: #007bff;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.servo-btn:hover {
+    background: #0056b3;
+}
+
+.servo-value {
+    display: inline-block;
+    min-width: 45px;
+    text-align: right;
+    color: #666;
+}
+
+.global-controls {
+    margin-top: 20px;
+    padding: 20px;
+    background: #f8f9fa;
+    border-radius: 8px;
+}
+
+.control-group {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.control-btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.control-btn.start {
+    background-color: #28a745;
+    color: white;
+}
+
+.control-btn.stop {
+    background-color: #dc3545;
+    color: white;
+}
+
+.control-btn.reset {
+    background-color: #6c757d;
+    color: white;
+}
+
+.control-btn:hover {
+    opacity: 0.9;
+}
+
+.detection-status {
+    padding: 10px;
+    background: white;
+    border-radius: 4px;
+    margin-top: 15px;
+}
+
+@media screen and (max-width: 768px) {
+    .detection-page {
+        padding: 5px;
+    }
+    
+    .camera-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+    
+    .servo-controls {
+        padding: 10px;
+    }
+    
+    .control-group {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    
+    .control-btn {
+        padding: 8px 15px;
+        font-size: 14px;
+    }
+    
+    .global-controls {
+        padding: 10px;
+        margin-top: 10px;
+    }
+    
+    h2 {
+        font-size: 1.5em;
+        margin: 10px 0;
+    }
+    
+    h3 {
+        font-size: 1.2em;
+        margin: 8px 0;
+    }
+}
+
+@media screen and (max-width: 480px) {
+    .servo-slider-container {
+        flex-direction: row;
+        gap: 5px;
+    }
+    
+    .servo-btn {
+        width: 25px;
+        height: 25px;
+        font-size: 12px;
+    }
+    
+    .control-btn {
+        width: calc(50% - 5px);
+        padding: 8px 5px;
+    }
+}
+</style>
+
+<script>
+let detectionActive = false;
+
+// Simulated camera feed update
+function simulateCameraFeed() {
+    if (!detectionActive) return;
+    
+    // Update status messages
+    document.getElementById('status').textContent = 'Detection active - Simulated mode';
+    
+    // Simulate camera feeds (in real implementation, this would show actual camera feeds)
+    document.querySelectorAll('.camera-placeholder').forEach(placeholder => {
+        placeholder.innerHTML = `
+            <i class="fas fa-video fa-3x"></i>
+            <p>Camera Active (Simulated)</p>
+        `;
+    });
+}
+
+// Camera feed handling
+// Servo control functions
+function updateServo(servoId, value) {
+    const valueDisplay = document.getElementById(`${servoId}-value`);
+    valueDisplay.textContent = `${value}°`;
+    
+    fetch('/servo-control', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            servo: servoId,
+            value: parseInt(value)
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (!data.success) {
+            console.error('Error updating servo:', data.error);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+    });
+}
+
+function adjustServo(servoId, adjustment) {
+    const slider = document.getElementById(servoId);
+    const newValue = Math.max(0, Math.min(180, parseInt(slider.value) + adjustment));
+    slider.value = newValue;
+    updateServo(servoId, newValue);
+}
+
+function resetServos() {
+    const servos = ['cam1-pan', 'cam1-tilt'];
+    servos.forEach(servoId => {
+        const slider = document.getElementById(servoId);
+        slider.value = 90;
+        updateServo(servoId, 90);
+    });
+}
+
+// Detection control functions
+function startDetection() {
+    if (!detectionActive) {
+        fetch('/start-detection')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    detectionActive = true;
+                    document.getElementById('status').textContent = 'Detection in progress...';
+                    simulateCameraFeed();
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Failed to start detection');
+            });
+    }
+}
+
+function stopDetection() {
+    if (detectionActive) {
+        fetch('/stop-detection')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    detectionActive = false;
+                    document.getElementById('status').textContent = 'Detection stopped';
+                    document.querySelectorAll('.camera-placeholder').forEach(placeholder => {
+                        placeholder.innerHTML = `
+                            <i class="fas fa-camera fa-3x"></i>
+                            <p>Camera Ready</p>
+                        `;
+                    });
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Failed to stop detection');
+            });
+    }
+}
+
+function updateDetectionStatus(data) {
+    const status = document.getElementById('status');
+    if (data.detected) {
+        status.textContent = `Bird detected: ${data.species} (Confidence: ${data.confidence}%)`;
+        status.style.color = '#28a745';
+    } else {
+        status.textContent = 'Monitoring...';
+        status.style.color = 'initial';
+    }
+}
+
+// Detection mode and camera control
+function updateDetectionMode(mode) {
+    const servoControls = document.querySelector('.servo-controls');
+    const status = document.getElementById('status');
+
+    if (mode === 'auto') {
+        servoControls.style.opacity = '0.5';
+        servoControls.style.pointerEvents = 'none';
+        status.textContent = 'Auto tracking enabled';
+    } else {
+        servoControls.style.opacity = '1';
+        servoControls.style.pointerEvents = 'auto';
+        status.textContent = 'Manual control active';
+    }
+
+    localStorage.setItem('detectionMode', mode);
+}
+
+function toggleCamera(cameraId) {
+    const camera = document.getElementById(cameraId);
+    camera.classList.toggle('disabled');
+    const isEnabled = !camera.classList.contains('disabled');
+    
+    fetch('/toggle-camera', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            camera: cameraId,
+            enabled: isEnabled
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (!data.success) {
+            console.error('Error toggling camera:', data.error);
+            return;
+        }
+        const img = document.getElementById(`${cameraId}-feed`);
+        const placeholder = camera.querySelector('.camera-placeholder');
+        if (data.enabled) {
+            // show MJPEG stream
+            img.src = `/video_feed/${cameraId}`;
+            img.style.display = 'block';
+            if (placeholder) placeholder.style.display = 'none';
+        } else {
+            // stop stream
+            img.src = '';
+            img.style.display = 'none';
+            if (placeholder) placeholder.style.display = 'block';
+        }
+    })
+    .catch(error => console.error('Error:', error));
+}
+
+// Initialize everything when the page loads
+document.addEventListener('DOMContentLoaded', function() {
+    if (typeof initializeWebSocket === 'function') {
+        initializeWebSocket();
+    } else {
+        console.warn('initializeWebSocket is not defined — WebSocket features will be disabled');
+    }
+    resetServos();
+    
+    // Restore last detection mode
+    const lastMode = localStorage.getItem('detectionMode') || 'manual';
+    const modeSelect = document.getElementById('detection-mode');
+    modeSelect.value = lastMode;
+    updateDetectionMode(lastMode);
+});
+</script>
